@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gioco della Dama</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .turn-indicator {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .score {
+            display: flex;
+            gap: 20px;
+            font-size: 1.1em;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0;
+            border: 4px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            aspect-ratio: 1;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .cell.light {
+            background: #f0d9b5;
+        }
+
+        .cell.dark {
+            background: #b58863;
+        }
+
+        .cell.selected {
+            background: #7fa650 !important;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .cell.valid-move {
+            background: #baca44 !important;
+        }
+
+        .cell.valid-move::after {
+            content: '';
+            width: 30%;
+            height: 30%;
+            background: rgba(127, 166, 80, 0.6);
+            border-radius: 50%;
+        }
+
+        .piece {
+            width: 75%;
+            height: 75%;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.white {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #e0e0e0);
+            color: #333;
+            border: 3px solid #ccc;
+        }
+
+        .piece.black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+            color: #fff;
+            border: 3px solid #222;
+        }
+
+        .piece.king::before {
+            content: '♔';
+            font-size: 1.2em;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        button.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        button.primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        button.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            color: #666;
+            min-height: 25px;
+        }
+
+        .message.win {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .rules {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .rules h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .rules ul {
+            margin-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .info-panel {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .piece {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 Dama Italiana</h1>
+        
+        <div class="info-panel">
+            <div class="turn-indicator" id="turnIndicator">Turno: Bianchi</div>
+            <div class="score">
+                <div class="score-item">
+                    <span>⚪</span>
+                    <span id="whiteScore">12</span>
+                </div>
+                <div class="score-item">
+                    <span>⚫</span>
+                    <span id="blackScore">12</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="message" id="message"></div>
+
+        <div class="buttons">
+            <button class="primary" onclick="game.newGame()">Nuova Partita</button>
+            <button class="secondary" onclick="game.toggleRules()">Regole</button>
+        </div>
+
+        <div class="rules" id="rules" style="display: none;">
+            <h3>Regole della Dama Italiana</h3>
+            <ul>
+                <li>Le pedine si muovono in diagonale su caselle scure</li>
+                <li>Le pedine semplici si muovono solo in avanti</li>
+                <li>La cattura è obbligatoria quando possibile</li>
+                <li>Una pedina che raggiunge l'ultima riga diventa Dama (♔)</li>
+                <li>Le Dame possono muoversi avanti e indietro</li>
+                <li>Vince chi cattura tutte le pedine avversarie</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class DamaGame {
+            constructor() {
+                this.board = [];
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.whiteCount = 12;
+                this.blackCount = 12;
+                this.mustCapture = false;
+                this.captureSequence = false;
+                this.initBoard();
+                this.renderBoard();
+                this.updateUI();
+            }
+
+            initBoard() {
+                // Inizializza la scacchiera 8x8
+                this.board = Array(8).fill(null).map(() => Array(8).fill(null));
+                
+                // Posiziona pedine nere (prime 3 righe)
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if ((row + col) % 2 === 1) {
+                            this.board[row][col] = { color: 'black', king: false };
+                        }
+                    }
+                }
+
+                // Posiziona pedine bianche (ultime 3 righe)
+                for (let row = 5; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if ((row + col) % 2 === 1) {
+                            this.board[row][col] = { color: 'white', king: false };
+                        }
+                    }
+                }
+            }
+
+            renderBoard() {
+                const boardElement = document.getElementById('board');
+                boardElement.innerHTML = '';
+
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+
+                        if (this.board[row][col]) {
+                            const piece = document.createElement('div');
+                            piece.className = `piece ${this.board[row][col].color}`;
+                            if (this.board[row][col].king) {
+                                piece.classList.add('king');
+                            }
+                            cell.appendChild(piece);
+                        }
+
+                        cell.addEventListener('click', () => this.handleCellClick(row, col));
+                        boardElement.appendChild(cell);
+                    }
+                }
+
+                this.highlightValidMoves();
+            }
+
+            handleCellClick(row, col) {
+                const piece = this.board[row][col];
+
+                // Se c'è una pedina selezionata e clicchiamo su una mossa valida
+                if (this.selectedPiece && this.isValidMove(row, col)) {
+                    this.movePiece(row, col);
+                    return;
+                }
+
+                // Deseleziona se clicchiamo sulla stessa pedina
+                if (this.selectedPiece && this.selectedPiece.row === row && this.selectedPiece.col === col) {
+                    this.selectedPiece = null;
+                    this.validMoves = [];
+                    this.renderBoard();
+                    return;
+                }
+
+                // Seleziona una nuova pedina
+                if (piece && piece.color === this.currentPlayer) {
+                    // Se dobbiamo catturare, possiamo selezionare solo pedine che possono catturare
+                    if (this.mustCapture) {
+                        const captures = this.getCaptures(row, col);
+                        if (captures.length === 0) {
+                            this.showMessage('Devi catturare con una pedina che può farlo!');
+                            return;
+                        }
+                    }
+
+                    this.selectedPiece = { row, col };
+                    this.validMoves = this.getValidMoves(row, col);
+                    this.renderBoard();
+                }
+            }
+
+            movePiece(toRow, toCol) {
+                const { row: fromRow, col: fromCol } = this.selectedPiece;
+                const piece = this.board[fromRow][fromCol];
+                
+                // Controlla se è una cattura
+                const isCapture = Math.abs(toRow - fromRow) === 2;
+                
+                if (isCapture) {
+                    const capturedRow = (fromRow + toRow) / 2;
+                    const capturedCol = (fromCol + toCol) / 2;
+                    const capturedPiece = this.board[capturedRow][capturedCol];
+                    
+                    // Rimuovi la pedina catturata
+                    this.board[capturedRow][capturedCol] = null;
+                    
+                    if (capturedPiece.color === 'white') {
+                        this.whiteCount--;
+                    } else {
+                        this.blackCount--;
+                    }
+                }
+
+                // Muovi la pedina
+                this.board[toRow][toCol] = piece;
+                this.board[fromRow][fromCol] = null;
+
+                // Promuovi a dama
+                if (!piece.king) {
+                    if (piece.color === 'white' && toRow === 0) {
+                        piece.king = true;
+                    } else if (piece.color === 'black' && toRow === 7) {
+                        piece.king = true;
+                    }
+                }
+
+                // Controlla se ci sono altre catture consecutive
+                if (isCapture) {
+                    this.selectedPiece = { row: toRow, col: toCol };
+                    const moreCaptures = this.getCaptures(toRow, toCol);
+                    
+                    if (moreCaptures.length > 0) {
+                        this.captureSequence = true;
+                        this.validMoves = moreCaptures;
+                        this.renderBoard();
+                        this.showMessage('Cattura ancora!');
+                        return;
+                    }
+                }
+
+                // Fine del turno
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.captureSequence = false;
+                this.switchPlayer();
+                this.renderBoard();
+                this.updateUI();
+                this.checkGameOver();
+            }
+
+            getValidMoves(row, col) {
+                const piece = this.board[row][col];
+                if (!piece) return [];
+
+                // Se dobbiamo catturare o siamo in sequenza di cattura
+                if (this.mustCapture || this.captureSequence) {
+                    return this.getCaptures(row, col);
+                }
+
+                const moves = [];
+                const captures = this.getCaptures(row, col);
+
+                // Se ci sono catture disponibili per qualsiasi pedina, dobbiamo catturare
+                if (this.hasAnyCaptures()) {
+                    return captures;
+                }
+
+                // Movimenti normali
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1]] : 
+                        [[1, -1], [1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const newRow = row + dRow;
+                    const newCol = col + dCol;
+
+                    if (this.isInBounds(newRow, newCol) && !this.board[newRow][newCol]) {
+                        moves.push({ row: newRow, col: newCol });
+                    }
+                }
+
+                return captures.length > 0 ? captures : moves;
+            }
+
+            getCaptures(row, col) {
+                const piece = this.board[row][col];
+                if (!piece) return [];
+
+                const captures = [];
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                        [[1, -1], [1, 1], [-1, -1], [-1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const jumpRow = row + dRow;
+                    const jumpCol = col + dCol;
+                    const landRow = row + dRow * 2;
+                    const landCol = col + dCol * 2;
+
+                    if (this.isInBounds(landRow, landCol)) {
+                        const jumpPiece = this.board[jumpRow][jumpCol];
+                        const landPiece = this.board[landRow][landCol];
+
+                        if (jumpPiece && jumpPiece.color !== piece.color && !landPiece) {
+                            captures.push({ row: landRow, col: landCol });
+                        }
+                    }
+                }
+
+                return captures;
+            }
+
+            hasAnyCaptures() {
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === this.currentPlayer) {
+                            if (this.getCaptures(row, col).length > 0) {
+                                this.mustCapture = true;
+                                return true;
+                            }
+                        }
+                    }
+                }
+                this.mustCapture = false;
+                return false;
+            }
+
+            isValidMove(row, col) {
+                return this.validMoves.some(move => move.row === row && move.col === col);
+            }
+
+            isInBounds(row, col) {
+                return row >= 0 && row < 8 && col >= 0 && col < 8;
+            }
+
+            highlightValidMoves() {
+                if (this.selectedPiece) {
+                    const cells = document.querySelectorAll('.cell');
+                    cells[this.selectedPiece.row * 8 + this.selectedPiece.col].classList.add('selected');
+
+                    this.validMoves.forEach(move => {
+                        cells[move.row * 8 + move.col].classList.add('valid-move');
+                    });
+                }
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'white' ? 'black' : 'white';
+                this.hasAnyCaptures(); // Aggiorna mustCapture per il nuovo giocatore
+            }
+
+            updateUI() {
+                document.getElementById('turnIndicator').textContent = 
+                    `Turno: ${this.currentPlayer === 'white' ? 'Bianchi' : 'Neri'}`;
+                document.getElementById('whiteScore').textContent = this.whiteCount;
+                document.getElementById('blackScore').textContent = this.blackCount;
+            }
+
+            checkGameOver() {
+                if (this.whiteCount === 0) {
+                    this.showMessage('I Neri hanno vinto! 🎉', true);
+                    return true;
+                }
+                if (this.blackCount === 0) {
+                    this.showMessage('I Bianchi hanno vinto! 🎉', true);
+                    return true;
+                }
+
+                // Controlla se il giocatore corrente ha mosse valide
+                let hasValidMoves = false;
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === this.currentPlayer) {
+                            if (this.getValidMoves(row, col).length > 0) {
+                                hasValidMoves = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (hasValidMoves) break;
+                }
+
+                if (!hasValidMoves) {
+                    const winner = this.currentPlayer === 'white' ? 'Neri' : 'Bianchi';
+                    this.showMessage(`I ${winner} hanno vinto! (nessuna mossa disponibile) 🎉`, true);
+                    return true;
+                }
+
+                return false;
+            }
+
+            showMessage(text, isWin = false) {
+                const messageElement = document.getElementById('message');
+                messageElement.textContent = text;
+                messageElement.className = isWin ? 'message win' : 'message';
+                
+                if (!isWin) {
+                    setTimeout(() => {
+                        messageElement.textContent = '';
+                    }, 3000);
+                }
+            }
+
+            newGame() {
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.whiteCount = 12;
+                this.blackCount = 12;
+                this.mustCapture = false;
+                this.captureSequence = false;
+                this.initBoard();
+                this.renderBoard();
+                this.updateUI();
+                this.showMessage('');
+            }
+
+            toggleRules() {
+                const rules = document.getElementById('rules');
+                rules.style.display = rules.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        // Inizializza il gioco
+        const game = new DamaGame();
+    </script>
+</body>
+</html>

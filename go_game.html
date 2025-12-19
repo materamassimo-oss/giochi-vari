@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gioco del GO - con AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .game-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .board-container {
+            flex: 1;
+            min-width: 500px;
+            max-width: 650px;
+        }
+
+        .instructions-container {
+            flex: 0 0 350px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 2em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .board {
+            background: #daa520;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+            display: inline-block;
+        }
+
+        .board-grid {
+            display: grid;
+            gap: 0;
+            position: relative;
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #8b6914;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            background: #daa520;
+        }
+
+        .cell:hover:not(.occupied) {
+            background: #e8b84d;
+        }
+
+        .stone {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .stone.black {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+        }
+
+        .stone.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+        }
+
+        .star-point {
+            width: 8px;
+            height: 8px;
+            background: #000;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .info-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .player-info {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .player-info.active {
+            border: 3px solid #667eea;
+            transform: scale(1.05);
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .captures {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .settings {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .setting-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        .instructions-container h2 {
+            color: #667eea;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+
+        .instructions-container h3 {
+            color: #764ba2;
+            margin-top: 15px;
+            margin-bottom: 8px;
+        }
+
+        .instructions-container p, .instructions-container li {
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .instructions-container ul {
+            margin-left: 20px;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            z-index: 1000;
+            min-width: 400px;
+        }
+
+        .game-over h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .score-display {
+            font-size: 1.5em;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .status-message.thinking {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .board-container {
+                min-width: auto;
+            }
+            
+            .instructions-container {
+                flex: 1;
+            }
+            
+            .cell {
+                width: 30px;
+                height: 30px;
+            }
+            
+            .stone {
+                width: 26px;
+                height: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-section board-container">
+            <h1>🎋 Gioco del GO 🎋</h1>
+            
+            <div class="settings">
+                <div class="setting-row">
+                    <label>Dimensione tavola:</label>
+                    <select id="boardSize">
+                        <option value="9">9x9 (Principiante)</option>
+                        <option value="13" selected>13x13 (Intermedio)</option>
+                        <option value="19">19x19 (Standard)</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>Difficoltà AI:</label>
+                    <select id="aiDifficulty">
+                        <option value="easy">Facile</option>
+                        <option value="medium" selected>Medio</option>
+                        <option value="hard">Difficile</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>Komi (vantaggio Bianco):</label>
+                    <select id="komi">
+                        <option value="5.5">5.5</option>
+                        <option value="6.5" selected>6.5</option>
+                        <option value="7.5">7.5</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button onclick="game.newGame()">🎮 Nuova Partita</button>
+                <button onclick="game.pass()">⏭️ Passa Turno</button>
+                <button onclick="game.resign()">🏳️ Abbandona</button>
+                <button onclick="game.undo()">↩️ Annulla</button>
+            </div>
+
+            <div id="statusMessage" class="status-message hidden"></div>
+
+            <div class="info-panel">
+                <div class="player-info" id="blackInfo">
+                    <div class="player-name">⚫ Nero (Tu)</div>
+                    <div class="captures">Catture: <span id="blackCaptures">0</span></div>
+                    <div class="passes">Passi: <span id="blackPasses">0</span></div>
+                </div>
+                <div class="player-info" id="whiteInfo">
+                    <div class="player-name">⚪ Bianco (AI)</div>
+                    <div class="captures">Catture: <span id="whiteCaptures">0</span></div>
+                    <div class="passes">Passi: <span id="whitePasses">0</span></div>
+                </div>
+            </div>
+
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="game-section instructions-container">
+            <h2>📜 Regole del GO</h2>
+            
+            <h3>Obiettivo</h3>
+            <p>Il GO si gioca su una griglia. L'obiettivo è controllare più territorio dell'avversario posizionando le pietre e catturando quelle nemiche.</p>
+
+            <h3>Regole Base</h3>
+            <ul>
+                <li><strong>Turni alternati:</strong> Nero gioca per primo, poi Bianco, e così via.</li>
+                <li><strong>Piazzamento:</strong> Le pietre si posizionano sulle intersezioni delle linee, non nei quadrati.</li>
+                <li><strong>Permanenza:</strong> Una volta posizionate, le pietre non si muovono (possono solo essere catturate).</li>
+            </ul>
+
+            <h3>Libertà</h3>
+            <p>Le <strong>libertà</strong> sono le intersezioni vuote adiacenti (su/giù/destra/sinistra) a una pietra o gruppo di pietre.</p>
+            <ul>
+                <li>Una pietra solitaria al centro ha 4 libertà.</li>
+                <li>Pietre dello stesso colore adiacenti formano un gruppo e condividono le libertà.</li>
+                <li>Quando un gruppo perde tutte le libertà, viene catturato e rimosso.</li>
+            </ul>
+
+            <h3>Cattura</h3>
+            <p>Per catturare le pietre avversarie, devi circondare completamente un gruppo nemico eliminando tutte le sue libertà.</p>
+
+            <h3>Regola del Ko</h3>
+            <p>Non puoi fare una mossa che riporterebbe la tavola alla configurazione del turno immediatamente precedente. Questo previene cicli infiniti.</p>
+
+            <h3>Suicidio</h3>
+            <p>Non puoi posizionare una pietra in una posizione che la lascerebbe senza libertà, a meno che tale mossa non catturi pietre nemiche.</p>
+
+            <h3>Passare</h3>
+            <p>Puoi passare il turno se non hai mosse vantaggiose. Quando entrambi i giocatori passano consecutivamente, la partita termina.</p>
+
+            <h3>Punteggio</h3>
+            <p>Il punteggio finale si calcola contando:</p>
+            <ul>
+                <li><strong>Territorio:</strong> Intersezioni vuote circondate dalle tue pietre</li>
+                <li><strong>Pietre catturate:</strong> Ogni pietra nemica catturata vale 1 punto</li>
+                <li><strong>Komi:</strong> Il Bianco riceve punti bonus (solitamente 6.5) per compensare lo svantaggio di giocare secondo</li>
+            </ul>
+
+            <h3>Strategie Base</h3>
+            <ul>
+                <li><strong>Angoli:</strong> Più facili da controllare (servono meno pietre)</li>
+                <li><strong>Lati:</strong> Più facili degli angoli</li>
+                <li><strong>Centro:</strong> Più difficile da controllare ma prezioso</li>
+                <li><strong>Connessioni:</strong> Mantieni i tuoi gruppi connessi</li>
+                <li><strong>Vita e morte:</strong> Assicurati che i tuoi gruppi abbiano almeno due "occhi" (spazi vuoti circondati) per essere vivi</li>
+            </ul>
+
+            <h3>Consigli per Principianti</h3>
+            <ul>
+                <li>Inizia giocando su tavole 9x9, poi passa a 13x13 e infine 19x19</li>
+                <li>Non cercare di catturare tutto: concentrati sul territorio</li>
+                <li>Gioca negli angoli e sui lati nelle prime mosse</li>
+                <li>Fai attenzione a non creare gruppi deboli e isolati</li>
+                <li>Impara a riconoscere quando un gruppo è "vivo" o "morto"</li>
+            </ul>
+
+            <h3>Controlli del Gioco</h3>
+            <ul>
+                <li><strong>Click:</strong> Posiziona una pietra</li>
+                <li><strong>Passa Turno:</strong> Salta il tuo turno</li>
+                <li><strong>Abbandona:</strong> Termina la partita dichiarando la sconfitta</li>
+                <li><strong>Annulla:</strong> Annulla l'ultima mossa</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class GoGame {
+            constructor() {
+                this.boardSize = 13;
+                this.board = [];
+                this.currentPlayer = 'black';
+                this.captures = { black: 0, white: 0 };
+                this.passes = { black: 0, white: 0 };
+                this.komi = 6.5;
+                this.history = [];
+                this.koPoint = null;
+                this.gameOver = false;
+                this.aiDifficulty = 'medium';
+                this.thinking = false;
+                
+                this.initBoard();
+                this.render();
+            }
+
+            initBoard() {
+                this.board = Array(this.boardSize).fill(null).map(() => 
+                    Array(this.boardSize).fill(null)
+                );
+            }
+
+            newGame() {
+                this.boardSize = parseInt(document.getElementById('boardSize').value);
+                this.komi = parseFloat(document.getElementById('komi').value);
+                this.aiDifficulty = document.getElementById('aiDifficulty').value;
+                this.currentPlayer = 'black';
+                this.captures = { black: 0, white: 0 };
+                this.passes = { black: 0, white: 0 };
+                this.history = [];
+                this.koPoint = null;
+                this.gameOver = false;
+                this.initBoard();
+                this.render();
+                this.hideStatus();
+            }
+
+            render() {
+                const boardDiv = document.getElementById('board');
+                const boardGrid = document.createElement('div');
+                boardGrid.className = 'board-grid';
+                boardGrid.style.gridTemplateColumns = `repeat(${this.boardSize}, 40px)`;
+                
+                boardDiv.innerHTML = '';
+                
+                for (let i = 0; i < this.boardSize; i++) {
+                    for (let j = 0; j < this.boardSize; j++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = i;
+                        cell.dataset.col = j;
+                        
+                        if (this.board[i][j]) {
+                            const stone = document.createElement('div');
+                            stone.className = `stone ${this.board[i][j]}`;
+                            cell.appendChild(stone);
+                            cell.classList.add('occupied');
+                        }
+                        
+                        // Add star points
+                        if (this.isStarPoint(i, j)) {
+                            const star = document.createElement('div');
+                            star.className = 'star-point';
+                            cell.appendChild(star);
+                        }
+                        
+                        cell.addEventListener('click', () => this.makeMove(i, j));
+                        boardGrid.appendChild(cell);
+                    }
+                }
+                
+                boardDiv.appendChild(boardGrid);
+                this.updateInfo();
+            }
+
+            isStarPoint(i, j) {
+                const points = {
+                    9: [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]],
+                    13: [[3, 3], [3, 9], [9, 3], [9, 9], [6, 6]],
+                    19: [[3, 3], [3, 9], [3, 15], [9, 3], [9, 9], [9, 15], [15, 3], [15, 9], [15, 15]]
+                };
+                
+                const starPoints = points[this.boardSize] || [];
+                return starPoints.some(([r, c]) => r === i && c === j);
+            }
+
+            makeMove(row, col) {
+                if (this.gameOver || this.thinking || this.currentPlayer !== 'black') return;
+                
+                if (this.isValidMove(row, col)) {
+                    this.saveHistory();
+                    this.board[row][col] = this.currentPlayer;
+                    this.koPoint = null;
+                    this.passes[this.currentPlayer] = 0;
+                    
+                    const captured = this.captureStones(row, col);
+                    
+                    if (captured > 0) {
+                        this.captures[this.currentPlayer] += captured;
+                    }
+                    
+                    this.switchPlayer();
+                    this.render();
+                    
+                    // AI turn
+                    if (!this.gameOver && this.currentPlayer === 'white') {
+                        this.thinking = true;
+                        this.showStatus('AI sta pensando...', 'thinking');
+                        setTimeout(() => this.aiMove(), 500);
+                    }
+                }
+            }
+
+            isValidMove(row, col) {
+                if (this.board[row][col] !== null) return false;
+                if (this.koPoint && this.koPoint.row === row && this.koPoint.col === col) return false;
+                
+                // Check for suicide
+                const tempBoard = JSON.parse(JSON.stringify(this.board));
+                tempBoard[row][col] = this.currentPlayer;
+                
+                // If this move captures opponent stones, it's valid
+                if (this.hasCaptures(tempBoard, row, col)) return true;
+                
+                // Otherwise check if the placed stone/group has liberties
+                const visited = new Set();
+                return this.hasLiberties(tempBoard, row, col, this.currentPlayer, visited);
+            }
+
+            hasCaptures(board, row, col) {
+                const opponent = this.currentPlayer === 'black' ? 'white' : 'black';
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    
+                    if (this.isInBounds(newRow, newCol) && board[newRow][newCol] === opponent) {
+                        const visited = new Set();
+                        if (!this.hasLiberties(board, newRow, newCol, opponent, visited)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            captureStones(row, col) {
+                const opponent = this.currentPlayer === 'black' ? 'white' : 'black';
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                let totalCaptured = 0;
+                const capturedGroups = [];
+                
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    
+                    if (this.isInBounds(newRow, newCol) && this.board[newRow][newCol] === opponent) {
+                        const visited = new Set();
+                        if (!this.hasLiberties(this.board, newRow, newCol, opponent, visited)) {
+                            const group = this.getGroup(newRow, newCol, opponent);
+                            capturedGroups.push(group);
+                            totalCaptured += group.length;
+                        }
+                    }
+                }
+                
+                // Handle Ko rule
+                if (capturedGroups.length === 1 && capturedGroups[0].length === 1) {
+                    const [capRow, capCol] = capturedGroups[0][0];
+                    this.koPoint = { row: capRow, col: capCol };
+                } else {
+                    this.koPoint = null;
+                }
+                
+                // Remove captured stones
+                for (const group of capturedGroups) {
+                    for (const [r, c] of group) {
+                        this.board[r][c] = null;
+                    }
+                }
+                
+                return totalCaptured;
+            }
+
+            getGroup(row, col, color) {
+                const group = [];
+                const visited = new Set();
+                const stack = [[row, col]];
+                
+                while (stack.length > 0) {
+                    const [r, c] = stack.pop();
+                    const key = `${r},${c}`;
+                    
+                    if (visited.has(key) || !this.isInBounds(r, c) || this.board[r][c] !== color) {
+                        continue;
+                    }
+                    
+                    visited.add(key);
+                    group.push([r, c]);
+                    
+                    const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                    for (const [dr, dc] of directions) {
+                        stack.push([r + dr, c + dc]);
+                    }
+                }
+                
+                return group;
+            }
+
+            hasLiberties(board, row, col, color, visited) {
+                const key = `${row},${col}`;
+                if (visited.has(key)) return false;
+                if (!this.isInBounds(row, col)) return false;
+                if (board[row][col] === null) return true;
+                if (board[row][col] !== color) return false;
+                
+                visited.add(key);
+                
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                for (const [dr, dc] of directions) {
+                    if (this.hasLiberties(board, row + dr, col + dc, color, visited)) {
+                        return true;
+                    }
+                }
+                
+                return false;
+            }
+
+            isInBounds(row, col) {
+                return row >= 0 && row < this.boardSize && col >= 0 && col < this.boardSize;
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'black' ? 'white' : 'black';
+            }
+
+            pass() {
+                if (this.gameOver || this.thinking) return;
+                
+                this.passes[this.currentPlayer]++;
+                
+                if (this.passes.black > 0 && this.passes.white > 0) {
+                    this.endGame();
+                    return;
+                }
+                
+                this.switchPlayer();
+                this.render();
+                
+                if (!this.gameOver && this.currentPlayer === 'white') {
+                    this.thinking = true;
+                    this.showStatus('AI sta pensando...', 'thinking');
+                    setTimeout(() => this.aiMove(), 500);
+                }
+            }
+
+            resign() {
+                if (this.gameOver) return;
+                
+                const winner = this.currentPlayer === 'black' ? 'Bianco (AI)' : 'Nero (Tu)';
+                this.showGameOver(`${winner} vince per abbandono!`, null, null);
+                this.gameOver = true;
+            }
+
+            undo() {
+                if (this.history.length === 0 || this.thinking) return;
+                
+                const state = this.history.pop();
+                this.board = state.board;
+                this.currentPlayer = state.currentPlayer;
+                this.captures = state.captures;
+                this.passes = state.passes;
+                this.koPoint = state.koPoint;
+                this.render();
+            }
+
+            saveHistory() {
+                this.history.push({
+                    board: JSON.parse(JSON.stringify(this.board)),
+                    currentPlayer: this.currentPlayer,
+                    captures: { ...this.captures },
+                    passes: { ...this.passes },
+                    koPoint: this.koPoint ? { ...this.koPoint } : null
+                });
+            }
+
+            aiMove() {
+                const move = this.findBestMove();
+                
+                if (move) {
+                    this.saveHistory();
+                    this.board[move.row][move.col] = 'white';
+                    this.koPoint = null;
+                    this.passes.white = 0;
+                    
+                    const captured = this.captureStones(move.row, move.col);
+                    if (captured > 0) {
+                        this.captures.white += captured;
+                    }
+                } else {
+                    this.passes.white++;
+                    if (this.passes.black > 0) {
+                        this.thinking = false;
+                        this.endGame();
+                        return;
+                    }
+                }
+                
+                this.switchPlayer();
+                this.thinking = false;
+                this.hideStatus();
+                this.render();
+            }
+
+            findBestMove() {
+                const moves = this.getAllValidMoves('white');
+                if (moves.length === 0) return null;
+                
+                const depth = this.aiDifficulty === 'easy' ? 1 : 
+                             this.aiDifficulty === 'medium' ? 2 : 3;
+                
+                let bestMove = null;
+                let bestScore = -Infinity;
+                
+                for (const move of moves) {
+                    const score = this.evaluateMove(move.row, move.col, 'white', depth);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = move;
+                    }
+                }
+                
+                return bestMove;
+            }
+
+            getAllValidMoves(color) {
+                const moves = [];
+                for (let i = 0; i < this.boardSize; i++) {
+                    for (let j = 0; j < this.boardSize; j++) {
+                        if (this.board[i][j] === null) {
+                            const tempPlayer = this.currentPlayer;
+                            this.currentPlayer = color;
+                            if (this.isValidMove(i, j)) {
+                                moves.push({ row: i, col: j });
+                            }
+                            this.currentPlayer = tempPlayer;
+                        }
+                    }
+                }
+                return moves;
+            }
+
+            evaluateMove(row, col, color, depth) {
+                const tempBoard = JSON.parse(JSON.stringify(this.board));
+                const tempCaptures = { ...this.captures };
+                const tempPlayer = this.currentPlayer;
+                
+                this.currentPlayer = color;
+                this.board[row][col] = color;
+                
+                let score = 0;
+                
+                // Evaluate captures
+                const opponent = color === 'black' ? 'white' : 'black';
+                const captured = this.countCapturedStones(row, col, opponent);
+                score += captured * 10;
+                
+                // Evaluate liberties
+                const visited = new Set();
+                const liberties = this.countLiberties(row, col, color, visited);
+                score += liberties * 2;
+                
+                // Evaluate territory influence
+                score += this.evaluateInfluence(row, col, color);
+                
+                // Restore state
+                this.board = tempBoard;
+                this.captures = tempCaptures;
+                this.currentPlayer = tempPlayer;
+                
+                return score;
+            }
+
+            countCapturedStones(row, col, opponentColor) {
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                let captured = 0;
+                
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    
+                    if (this.isInBounds(newRow, newCol) && this.board[newRow][newCol] === opponentColor) {
+                        const visited = new Set();
+                        if (!this.hasLiberties(this.board, newRow, newCol, opponentColor, visited)) {
+                            captured += visited.size;
+                        }
+                    }
+                }
+                
+                return captured;
+            }
+
+            countLiberties(row, col, color, visited) {
+                const key = `${row},${col}`;
+                if (visited.has(key) || !this.isInBounds(row, col)) return 0;
+                if (this.board[row][col] !== null && this.board[row][col] !== color) return 0;
+                
+                visited.add(key);
+                
+                if (this.board[row][col] === null) return 1;
+                
+                let liberties = 0;
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                for (const [dr, dc] of directions) {
+                    liberties += this.countLiberties(row + dr, col + dc, color, visited);
+                }
+                
+                return liberties;
+            }
+
+            evaluateInfluence(row, col, color) {
+                let score = 0;
+                
+                // Corners and edges are valuable
+                const cornerDist = Math.min(row, this.boardSize - 1 - row, col, this.boardSize - 1 - col);
+                if (cornerDist === 0) score += 5;
+                else if (cornerDist === 1) score += 3;
+                
+                // Proximity to own stones
+                const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    if (this.isInBounds(newRow, newCol) && this.board[newRow][newCol] === color) {
+                        score += 2;
+                    }
+                }
+                
+                return score;
+            }
+
+            endGame() {
+                this.gameOver = true;
+                const scores = this.calculateScore();
+                
+                const winner = scores.black > scores.white ? 'Nero (Tu)' : 'Bianco (AI)';
+                this.showGameOver(
+                    `${winner} vince!`,
+                    `Nero: ${scores.black.toFixed(1)} punti`,
+                    `Bianco: ${scores.white.toFixed(1)} punti`
+                );
+            }
+
+            calculateScore() {
+                const territory = { black: 0, white: 0, neutral: 0 };
+                const visited = new Set();
+                
+                // Calculate territory
+                for (let i = 0; i < this.boardSize; i++) {
+                    for (let j = 0; j < this.boardSize; j++) {
+                        if (this.board[i][j] === null && !visited.has(`${i},${j}`)) {
+                            const { size, owner } = this.getTerritory(i, j, visited);
+                            if (owner === 'black') territory.black += size;
+                            else if (owner === 'white') territory.white += size;
+                            else territory.neutral += size;
+                        }
+                    }
+                }
+                
+                return {
+                    black: territory.black + this.captures.black,
+                    white: territory.white + this.captures.white + this.komi
+                };
+            }
+
+            getTerritory(row, col, visited) {
+                const queue = [[row, col]];
+                const cells = [];
+                let touchesBlack = false;
+                let touchesWhite = false;
+                
+                while (queue.length > 0) {
+                    const [r, c] = queue.shift();
+                    const key = `${r},${c}`;
+                    
+                    if (visited.has(key) || !this.isInBounds(r, c)) continue;
+                    
+                    if (this.board[r][c] !== null) {
+                        if (this.board[r][c] === 'black') touchesBlack = true;
+                        if (this.board[r][c] === 'white') touchesWhite = true;
+                        continue;
+                    }
+                    
+                    visited.add(key);
+                    cells.push([r, c]);
+                    
+                    const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+                    for (const [dr, dc] of directions) {
+                        queue.push([r + dr, c + dc]);
+                    }
+                }
+                
+                let owner = 'neutral';
+                if (touchesBlack && !touchesWhite) owner = 'black';
+                else if (touchesWhite && !touchesBlack) owner = 'white';
+                
+                return { size: cells.length, owner };
+            }
+
+            updateInfo() {
+                document.getElementById('blackCaptures').textContent = this.captures.black;
+                document.getElementById('whiteCaptures').textContent = this.captures.white;
+                document.getElementById('blackPasses').textContent = this.passes.black;
+                document.getElementById('whitePasses').textContent = this.passes.white;
+                
+                const blackInfo = document.getElementById('blackInfo');
+                const whiteInfo = document.getElementById('whiteInfo');
+                
+                blackInfo.classList.toggle('active', this.currentPlayer === 'black');
+                whiteInfo.classList.toggle('active', this.currentPlayer === 'white');
+            }
+
+            showStatus(message, type) {
+                const status = document.getElementById('statusMessage');
+                status.textContent = message;
+                status.className = `status-message ${type}`;
+                status.classList.remove('hidden');
+            }
+
+            hideStatus() {
+                const status = document.getElementById('statusMessage');
+                status.classList.add('hidden');
+            }
+
+            showGameOver(message, score1, score2) {
+                const overlay = document.createElement('div');
+                overlay.className = 'overlay';
+                
+                const modal = document.createElement('div');
+                modal.className = 'game-over';
+                modal.innerHTML = `
+                    <h2>${message}</h2>
+                    ${score1 && score2 ? `
+                        <div class="score-display">
+                            <div>${score1}</div>
+                            <div>${score2}</div>
+                        </div>
+                    ` : ''}
+                    <button onclick="game.closeGameOver()">Chiudi</button>
+                    <button onclick="game.newGame(); game.closeGameOver();">Nuova Partita</button>
+                `;
+                
+                document.body.appendChild(overlay);
+                document.body.appendChild(modal);
+            }
+
+            closeGameOver() {
+                const overlay = document.querySelector('.overlay');
+                const modal = document.querySelector('.game-over');
+                if (overlay) overlay.remove();
+                if (modal) modal.remove();
+            }
+        }
+
+        const game = new GoGame();
+    </script>
+</body>
+</html>

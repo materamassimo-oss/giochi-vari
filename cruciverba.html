@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generatore Parole Incrociate Italiano</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #312e81;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .header p {
+            color: #4f46e5;
+            font-size: 1.1rem;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #1f2937;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .settings-section {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .settings-section label {
+            display: block;
+            font-size: 0.9rem;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .settings-section input[type="range"] {
+            width: 100%;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .input-group input {
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+
+        .btn-generate {
+            background: #4f46e5;
+            color: white;
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+        }
+
+        .btn-generate:hover {
+            background: #4338ca;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-info {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #2563eb;
+        }
+
+        .btn-settings {
+            background: #e5e7eb;
+            color: #374151;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-settings:hover {
+            background: #d1d5db;
+        }
+
+        .word-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .word-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0.75rem;
+            background: #f9fafb;
+            border-radius: 0.5rem;
+        }
+
+        .word-item-content {
+            flex: 1;
+        }
+
+        .word-item-word {
+            font-weight: 700;
+            color: #312e81;
+            font-size: 1.1rem;
+        }
+
+        .word-item-clue {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .btn-remove {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 0.25rem 0.5rem;
+            border: none;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn-remove:hover {
+            background: #fecaca;
+        }
+
+        .suggested-item {
+            background: #d1fae5;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .suggested-item:hover {
+            background: #a7f3d0;
+        }
+
+        .suggested-item .word-item-word {
+            color: #065f46;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .crossword-container {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .crossword-title {
+            text-align: center;
+            color: #1f2937;
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .grid-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .crossword-grid {
+            display: inline-block;
+            border: 2px solid #1f2937;
+        }
+
+        .grid-row {
+            display: flex;
+        }
+
+        .grid-cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #1f2937;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .grid-cell.black {
+            background: #1f2937;
+        }
+
+        .grid-cell.white {
+            background: white;
+            color: #9ca3af;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            font-size: 0.65rem;
+            color: #3b82f6;
+            font-weight: 700;
+        }
+
+        .clues-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .clues-section h3 {
+            color: #312e81;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .clue-item {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .clue-number {
+            font-weight: 700;
+            color: #4f46e5;
+            min-width: 35px;
+        }
+
+        .clue-text {
+            color: #374151;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 1rem;
+            }
+
+            .print-hidden {
+                display: none !important;
+            }
+
+            .crossword-container {
+                box-shadow: none;
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .grid-cell {
+                width: 30px;
+                height: 30px;
+                font-size: 0.9rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .icon-lg {
+            width: 40px;
+            height: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                    <line x1="15" y1="3" x2="15" y2="21"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/>
+                    <line x1="3" y1="15" x2="21" y2="15"/>
+                </svg>
+                Generatore Parole Incrociate
+            </h1>
+            <p>Crea cruciverba personalizzati in italiano</p>
+        </div>
+
+        <div class="grid-container">
+            <!-- Pannello Parole -->
+            <div class="panel">
+                <h2>
+                    Le Tue Parole
+                    <button class="btn-settings" onclick="toggleSettings()">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 1v6m0 6v6m5.2-10.2l-4.2 4.2m0 0l-4.2 4.2m8.4 0l-4.2-4.2m0 0L8.8 8.8"/>
+                        </svg>
+                    </button>
+                </h2>
+
+                <div id="settingsSection" class="settings-section hidden">
+                    <label>
+                        Dimensione Griglia: <span id="gridSizeValue">15</span>x<span id="gridSizeValue2">15</span>
+                    </label>
+                    <input type="range" id="gridSize" min="10" max="20" value="15" oninput="updateGridSize(this.value)">
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="newWord" placeholder="Parola (es. CASA)" style="text-transform: uppercase;">
+                    <input type="text" id="newClue" placeholder="Definizione (es. Abitazione)">
+                    <button class="btn btn-primary" onclick="addWord()">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Aggiungi Parola
+                    </button>
+                </div>
+
+                <div id="wordList" class="word-list"></div>
+            </div>
+
+            <!-- Pannello Suggerimenti -->
+            <div class="panel">
+                <h2>Parole Suggerite</h2>
+                <div style="margin-bottom: 1rem;">
+                    <select id="categoryFilter" onchange="filterByCategory()" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem;">
+                        <option value="all">Tutte le Categorie (130+ parole)</option>
+                        <option value="natura">Natura e Geografia</option>
+                        <option value="animali">Animali</option>
+                        <option value="cibo">Cibo e Bevande</option>
+                        <option value="colori">Colori</option>
+                        <option value="tempo">Tempo</option>
+                        <option value="corpo">Corpo Umano</option>
+                        <option value="casa">Casa e Oggetti</option>
+                        <option value="citta">Città Italiane</option>
+                    </select>
+                </div>
+                <div id="suggestedList" class="word-list"></div>
+            </div>
+        </div>
+
+        <!-- Pulsanti Azione -->
+        <div class="action-buttons print-hidden">
+            <button class="btn btn-generate" onclick="generateCrossword()">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                Genera Cruciverba
+            </button>
+            <button id="printBtn" class="btn btn-success hidden" onclick="window.print()">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Stampa
+            </button>
+            <button id="exportBtn" class="btn btn-info hidden" onclick="exportCrossword()">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Esporta
+            </button>
+        </div>
+
+        <!-- Griglia Cruciverba -->
+        <div id="crosswordContainer" class="hidden"></div>
+    </div>
+
+    <script>
+        // Dati iniziali
+        let words = [
+            { word: 'CASA', clue: 'Abitazione' },
+            { word: 'MARE', clue: 'Distesa di acqua salata' },
+            { word: 'SOLE', clue: 'Stella del sistema solare' },
+            { word: 'LUNA', clue: 'Satellite naturale della Terra' },
+            { word: 'PIZZA', clue: 'Piatto tipico napoletano' },
+            { word: 'PASTA', clue: 'Alimento base italiano' },
+            { word: 'ROMA', clue: 'Capitale di Italia' },
+            { word: 'ARTE', clue: 'Espressione creativa' },
+            { word: 'VINO', clue: 'Bevanda alcolica da uva' },
+            { word: 'PANE', clue: 'Alimento lievitato' },
+            { word: 'ACQUA', clue: 'Liquido trasparente vitale' },
+            { word: 'MONTE', clue: 'Elevazione naturale del terreno' },
+            { word: 'FIUME', clue: 'Corso di acqua' },
+            { word: 'VERDE', clue: 'Colore della erba' },
+            { word: 'ROSSO', clue: 'Colore del sangue' }
+        ];
+
+        const suggestedWords = [
+            // Natura e Geografia
+            { word: 'AMORE', clue: 'Sentimento profondo' },
+            { word: 'LIBRO', clue: 'Insieme di pagine rilegate' },
+            { word: 'VINO', clue: 'Bevanda alcolica da uva' },
+            { word: 'ITALIA', clue: 'Nazione a forma di stivale' },
+            { word: 'MUSICA', clue: 'Arte dei suoni' },
+            { word: 'FIORE', clue: 'Parte colorata della pianta' },
+            { word: 'CIELO', clue: 'Volta celeste' },
+            { word: 'TERRA', clue: 'Pianeta su cui viviamo' },
+            { word: 'MONTE', clue: 'Elevazione naturale del terreno' },
+            { word: 'FIUME', clue: 'Corso di acqua' },
+            { word: 'LAGO', clue: 'Specchio di acqua dolce' },
+            { word: 'BOSCO', clue: 'Insieme di alberi' },
+            { word: 'FORESTA', clue: 'Grande estensione di alberi' },
+            { word: 'ISOLA', clue: 'Terra circondata da acqua' },
+            { word: 'VULCANO', clue: 'Montagna che erutta lava' },
+            { word: 'VALLE', clue: 'Depressione tra i monti' },
+            { word: 'SPIAGGIA', clue: 'Riva sabbiosa del mare' },
+            { word: 'OCEANO', clue: 'Vastissima distesa marina' },
+            { word: 'DESERTO', clue: 'Zona arida e sabbiosa' },
+            { word: 'GHIACCIO', clue: 'Acqua solidificata dal freddo' },
+            
+            // Animali
+            { word: 'GATTO', clue: 'Felino domestico' },
+            { word: 'CANE', clue: 'Migliore amico umano' },
+            { word: 'LEONE', clue: 'Re della savana' },
+            { word: 'TIGRE', clue: 'Felino a strisce' },
+            { word: 'ORSO', clue: 'Mammifero plantigrado' },
+            { word: 'LUPO', clue: 'Canide selvatico' },
+            { word: 'AQUILA', clue: 'Rapace reale' },
+            { word: 'CAVALLO', clue: 'Equino da sella' },
+            { word: 'MUCCA', clue: 'Animale che produce latte' },
+            { word: 'PECORA', clue: 'Animale con la lana' },
+            { word: 'MAIALE', clue: 'Suino da allevamento' },
+            { word: 'CONIGLIO', clue: 'Mammifero con orecchie lunghe' },
+            { word: 'PESCE', clue: 'Animale acquatico con branchie' },
+            { word: 'DELFINO', clue: 'Cetaceo intelligente' },
+            { word: 'BALENA', clue: 'Cetaceo gigante' },
+            { word: 'FARFALLA', clue: 'Insetto con ali colorate' },
+            { word: 'UCCELLO', clue: 'Animale con piume e ali' },
+            { word: 'SERPENTE', clue: 'Rettile senza zampe' },
+            
+            // Cibo e Bevande
+            { word: 'PANE', clue: 'Alimento lievitato' },
+            { word: 'SALE', clue: 'Condimento bianco' },
+            { word: 'OLIO', clue: 'Condimento liquido dalla oliva' },
+            { word: 'BURRO', clue: 'Grasso del latte' },
+            { word: 'FORMAGGIO', clue: 'Derivato del latte' },
+            { word: 'LATTE', clue: 'Liquido bianco nutritivo' },
+            { word: 'UOVO', clue: 'Prodotto della gallina' },
+            { word: 'CARNE', clue: 'Tessuto muscolare animale' },
+            { word: 'PESCE', clue: 'Alimento dal mare' },
+            { word: 'FRUTTA', clue: 'Alimento dolce vegetale' },
+            { word: 'VERDURA', clue: 'Vegetali commestibili' },
+            { word: 'INSALATA', clue: 'Verdure crude in piatto' },
+            { word: 'POMODORO', clue: 'Ortaggio rosso' },
+            { word: 'PATATA', clue: 'Tubero sotterraneo' },
+            { word: 'RISO', clue: 'Cereale asiatico' },
+            { word: 'CAFFE', clue: 'Bevanda nera stimolante' },
+            { word: 'ACQUA', clue: 'Liquido trasparente vitale' },
+            { word: 'BIRRA', clue: 'Bevanda alcolica da malto' },
+            { word: 'GELATO', clue: 'Dolce freddo cremoso' },
+            { word: 'TORTA', clue: 'Dolce da forno' },
+            { word: 'BISCOTTO', clue: 'Dolce secco croccante' },
+            
+            // Colori
+            { word: 'VERDE', clue: 'Colore della erba' },
+            { word: 'ROSSO', clue: 'Colore del sangue' },
+            { word: 'BLU', clue: 'Colore del cielo' },
+            { word: 'GIALLO', clue: 'Colore del sole' },
+            { word: 'NERO', clue: 'Assenza di colore' },
+            { word: 'BIANCO', clue: 'Colore della neve' },
+            { word: 'ARANCIONE', clue: 'Colore tra rosso e giallo' },
+            { word: 'VIOLA', clue: 'Colore tra blu e rosso' },
+            { word: 'ROSA', clue: 'Rosso pallido' },
+            { word: 'GRIGIO', clue: 'Colore tra bianco e nero' },
+            { word: 'MARRONE', clue: 'Colore del legno' },
+            
+            // Tempo
+            { word: 'ANNO', clue: 'Periodo di 365 giorni' },
+            { word: 'MESE', clue: 'Periodo di circa 30 giorni' },
+            { word: 'GIORNO', clue: 'Periodo di 24 ore' },
+            { word: 'NOTTE', clue: 'Periodo di buio' },
+            { word: 'SERA', clue: 'Fine del giorno' },
+            { word: 'MATTINA', clue: 'Inizio del giorno' },
+            { word: 'OGGI', clue: 'Il giorno presente' },
+            { word: 'IERI', clue: 'Il giorno prima di oggi' },
+            { word: 'DOMANI', clue: 'Il giorno dopo oggi' },
+            { word: 'SECOLO', clue: 'Cento anni' },
+            { word: 'ORA', clue: 'Sessanta minuti' },
+            { word: 'MINUTO', clue: 'Sessanta secondi' },
+            { word: 'SECONDO', clue: 'Unita minima di tempo' },
+            
+            // Corpo Umano
+            { word: 'TESTA', clue: 'Parte superiore del corpo' },
+            { word: 'OCCHIO', clue: 'Organo della vista' },
+            { word: 'ORECCHIO', clue: 'Organo della udito' },
+            { word: 'NASO', clue: 'Organo della olfatto' },
+            { word: 'BOCCA', clue: 'Organo per mangiare' },
+            { word: 'DENTE', clue: 'Osso in bocca per masticare' },
+            { word: 'LINGUA', clue: 'Muscolo nella bocca' },
+            { word: 'MANO', clue: 'Estremita del braccio' },
+            { word: 'PIEDE', clue: 'Estremita della gamba' },
+            { word: 'BRACCIO', clue: 'Arto superiore' },
+            { word: 'GAMBA', clue: 'Arto inferiore' },
+            { word: 'CUORE', clue: 'Organo che pompa sangue' },
+            { word: 'POLMONE', clue: 'Organo della respirazione' },
+            { word: 'STOMACO', clue: 'Organo della digestione' },
+            { word: 'CERVELLO', clue: 'Organo del pensiero' },
+            { word: 'PELLE', clue: 'Rivestimento del corpo' },
+            { word: 'CAPELLI', clue: 'Peli sulla testa' },
+            
+            // Casa e Oggetti
+            { word: 'CASA', clue: 'Abitazione' },
+            { word: 'PORTA', clue: 'Ingresso della casa' },
+            { word: 'FINESTRA', clue: 'Apertura con vetro' },
+            { word: 'TETTO', clue: 'Copertura della casa' },
+            { word: 'MURO', clue: 'Parete verticale' },
+            { word: 'SCALA', clue: 'Gradini per salire' },
+            { word: 'TAVOLO', clue: 'Mobile per mangiare' },
+            { word: 'SEDIA', clue: 'Mobile per sedere' },
+            { word: 'LETTO', clue: 'Mobile per dormire' },
+            { word: 'ARMADIO', clue: 'Mobile per vestiti' },
+            { word: 'CUCINA', clue: 'Stanza per cucinare' },
+            { word: 'BAGNO', clue: 'Stanza per lavarsi' },
+            { word: 'CAMERA', clue: 'Stanza da letto' },
+            { word: 'GIARDINO', clue: 'Spazio verde esterno' },
+            { word: 'BALCONE', clue: 'Terrazzo sporgente' },
+            
+            // Citta Italiane
+            { word: 'ROMA', clue: 'Capitale di Italia' },
+            { word: 'MILANO', clue: 'Citta della moda' },
+            { word: 'NAPOLI', clue: 'Citta del Vesuvio' },
+            { word: 'TORINO', clue: 'Citta della Fiat' },
+            { word: 'FIRENZE', clue: 'Citta del Rinascimento' },
+            { word: 'VENEZIA', clue: 'Citta dei canali' },
+            { word: 'BOLOGNA', clue: 'Citta delle torri' },
+            { word: 'GENOVA', clue: 'Citta portuale ligure' },
+            { word: 'PALERMO', clue: 'Capoluogo siciliano' },
+            { word: 'VERONA', clue: 'Citta di Romeo e Giulietta' }
+        ];
+
+        let gridSize = 15;
+        let gridData = null;
+
+        // Inizializza l'app
+        function init() {
+            renderWordList();
+            renderSuggestedList();
+        }
+
+        // Toggle impostazioni
+        function toggleSettings() {
+            const settings = document.getElementById('settingsSection');
+            settings.classList.toggle('hidden');
+        }
+
+        // Aggiorna dimensione griglia
+        function updateGridSize(value) {
+            gridSize = parseInt(value);
+            document.getElementById('gridSizeValue').textContent = value;
+            document.getElementById('gridSizeValue2').textContent = value;
+        }
+
+        // Aggiungi parola
+        function addWord() {
+            const wordInput = document.getElementById('newWord');
+            const clueInput = document.getElementById('newClue');
+            
+            const word = wordInput.value.trim().toUpperCase();
+            const clue = clueInput.value.trim();
+
+            if (word && clue) {
+                words.push({ word, clue });
+                wordInput.value = '';
+                clueInput.value = '';
+                renderWordList();
+            }
+        }
+
+        // Rimuovi parola
+        function removeWord(index) {
+            words.splice(index, 1);
+            renderWordList();
+        }
+
+        // Aggiungi parola suggerita
+        function addSuggestedWord(suggestedWord) {
+            if (!words.find(w => w.word === suggestedWord.word)) {
+                words.push(suggestedWord);
+                renderWordList();
+            }
+        }
+
+        // Renderizza lista parole
+        function renderWordList() {
+            const container = document.getElementById('wordList');
+            container.innerHTML = words.map((word, index) => `
+                <div class="word-item">
+                    <div class="word-item-content">
+                        <div class="word-item-word">${word.word}</div>
+                        <div class="word-item-clue">${word.clue}</div>
+                    </div>
+                    <button class="btn-remove" onclick="removeWord(${index})">✕</button>
+                </div>
+            `).join('');
+        }
+
+        // Renderizza lista suggerimenti
+        function renderSuggestedList() {
+            filterByCategory();
+        }
+        
+        // Filtra per categoria
+        function filterByCategory() {
+            const category = document.getElementById('categoryFilter').value;
+            const container = document.getElementById('suggestedList');
+            
+            let filteredWords = suggestedWords;
+            
+            if (category !== 'all') {
+                const categoryRanges = {
+                    natura: [0, 19],
+                    animali: [20, 37],
+                    cibo: [38, 58],
+                    colori: [59, 69],
+                    tempo: [70, 82],
+                    corpo: [83, 98],
+                    casa: [99, 113],
+                    citta: [114, 123]
+                };
+                
+                const [start, end] = categoryRanges[category];
+                filteredWords = suggestedWords.slice(start, end + 1);
+            }
+            
+            container.innerHTML = filteredWords.map((word, index) => `
+                <div class="word-item suggested-item" onclick='addSuggestedWord(${JSON.stringify(word)})'>
+                    <div class="word-item-content">
+                        <div class="word-item-word">${word.word}</div>
+                        <div class="word-item-clue">${word.clue}</div>
+                    </div>
+                    <span style="color: #059669; font-size: 1.5rem;">+</span>
+                </div>
+            `).join('');
+        }
+
+        // Genera cruciverba
+        function generateCrossword() {
+            if (words.length < 3) {
+                alert('Aggiungi almeno 3 parole per generare il cruciverba');
+                return;
+            }
+
+            // Mostra indicatore di caricamento
+            const container = document.getElementById('crosswordContainer');
+            container.innerHTML = `
+                <div class="crossword-container">
+                    <h2 class="crossword-title">Generazione in corso...</h2>
+                    <div style="text-align: center; padding: 3rem;">
+                        <div style="display: inline-block; width: 50px; height: 50px; border: 5px solid #e0e7ff; border-top-color: #4f46e5; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <p style="margin-top: 1rem; color: #64748b;">Cerco il layout migliore con più incroci...</p>
+                    </div>
+                </div>
+            `;
+            container.classList.remove('hidden');
+
+            // Usa setTimeout per permettere al browser di renderizzare il loading
+            setTimeout(() => {
+                // Prova più volte con diversi ordini per trovare il layout migliore
+                let bestResult = null;
+                let bestScore = 0;
+                const attempts = 5;
+
+                for (let attempt = 0; attempt < attempts; attempt++) {
+                    const result = generateSingleAttempt(attempt);
+                    if (result && result.score > bestScore) {
+                        bestScore = result.score;
+                        bestResult = result;
+                    }
+                }
+
+                if (bestResult) {
+                    gridData = compactGrid(bestResult.grid, bestResult.placedWords);
+                    renderCrossword();
+                } else {
+                    container.innerHTML = `
+                        <div class="crossword-container">
+                            <h2 class="crossword-title">Errore</h2>
+                            <div style="text-align: center; padding: 2rem; color: #dc2626;">
+                                <p>Impossibile generare il cruciverba con le parole fornite.</p>
+                                <p>Prova ad aggiungere parole diverse o con più lettere in comune.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }, 100);
+        }
+
+        // Genera un singolo tentativo
+        function generateSingleAttempt(attemptNumber) {
+            // Ordina le parole in modo diverso per ogni tentativo
+            let sortedWords;
+            if (attemptNumber === 0) {
+                // Prima: ordina per lunghezza decrescente
+                sortedWords = [...words].sort((a, b) => b.word.length - a.word.length);
+            } else if (attemptNumber === 1) {
+                // Seconda: ordina per numero di vocali (più vocali = più intersezioni potenziali)
+                sortedWords = [...words].sort((a, b) => {
+                    const vowelsA = (a.word.match(/[AEIOU]/g) || []).length;
+                    const vowelsB = (b.word.match(/[AEIOU]/g) || []).length;
+                    return vowelsB - vowelsA;
+                });
+            } else if (attemptNumber === 2) {
+                // Terza: ordina per numero di lettere comuni
+                sortedWords = [...words].sort((a, b) => {
+                    const commonA = countCommonLetters(a.word);
+                    const commonB = countCommonLetters(b.word);
+                    return commonB - commonA;
+                });
+            } else {
+                // Altri tentativi: ordine casuale
+                sortedWords = [...words].sort(() => Math.random() - 0.5);
+            }
+
+            const grid = Array(gridSize).fill().map(() => Array(gridSize).fill(null));
+            const placedWords = [];
+
+            // Posiziona prima parola
+            const firstWord = sortedWords[0];
+            const startRow = Math.floor(gridSize / 2);
+            const startCol = Math.floor((gridSize - firstWord.word.length) / 2);
+            
+            for (let i = 0; i < firstWord.word.length; i++) {
+                grid[startRow][startCol + i] = firstWord.word[i];
+            }
+            
+            placedWords.push({
+                word: firstWord.word,
+                clue: firstWord.clue,
+                row: startRow,
+                col: startCol,
+                direction: 'across',
+                number: 1
+            });
+
+            // Posiziona altre parole con priorità agli incroci
+            let wordNumber = 2;
+            for (let i = 1; i < sortedWords.length; i++) {
+                const currentWord = sortedWords[i];
+                const bestPosition = findBestPosition(grid, currentWord.word, placedWords);
+                
+                if (bestPosition) {
+                    // Posiziona la parola
+                    for (let m = 0; m < currentWord.word.length; m++) {
+                        if (bestPosition.direction === 'across') {
+                            grid[bestPosition.row][bestPosition.col + m] = currentWord.word[m];
+                        } else {
+                            grid[bestPosition.row + m][bestPosition.col] = currentWord.word[m];
+                        }
+                    }
+                    
+                    placedWords.push({
+                        word: currentWord.word,
+                        clue: currentWord.clue,
+                        row: bestPosition.row,
+                        col: bestPosition.col,
+                        direction: bestPosition.direction,
+                        number: wordNumber++
+                    });
+                }
+            }
+
+            // Calcola punteggio (numero di parole posizionate)
+            const score = placedWords.length;
+            
+            return { grid, placedWords, score };
+        }
+
+        // Trova la migliore posizione per una parola
+        function findBestPosition(grid, word, placedWords) {
+            const positions = [];
+
+            // Prova tutte le possibili intersezioni
+            for (const placedWord of placedWords) {
+                for (let j = 0; j < word.length; j++) {
+                    for (let k = 0; k < placedWord.word.length; k++) {
+                        if (word[j] === placedWord.word[k]) {
+                            const newDirection = placedWord.direction === 'across' ? 'down' : 'across';
+                            
+                            let newRow, newCol;
+                            if (newDirection === 'down') {
+                                newRow = placedWord.row - j;
+                                newCol = placedWord.col + k;
+                            } else {
+                                newRow = placedWord.row + k;
+                                newCol = placedWord.col - j;
+                            }
+
+                            if (canPlaceWord(grid, word, newRow, newCol, newDirection)) {
+                                // Conta quante altre intersezioni crea questa posizione
+                                const intersections = countPotentialIntersections(grid, word, newRow, newCol, newDirection);
+                                positions.push({
+                                    row: newRow,
+                                    col: newCol,
+                                    direction: newDirection,
+                                    intersections: intersections
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Ritorna la posizione con più intersezioni
+            if (positions.length > 0) {
+                positions.sort((a, b) => b.intersections - a.intersections);
+                return positions[0];
+            }
+
+            return null;
+        }
+
+        // Conta le potenziali intersezioni
+        function countPotentialIntersections(grid, word, row, col, direction) {
+            let count = 0;
+            for (let i = 0; i < word.length; i++) {
+                let checkRow = direction === 'across' ? row : row + i;
+                let checkCol = direction === 'across' ? col + i : col;
+                if (grid[checkRow] && grid[checkRow][checkCol] === word[i]) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        // Conta lettere comuni in una parola
+        function countCommonLetters(word) {
+            const common = ['A', 'E', 'I', 'O', 'U', 'R', 'N', 'T', 'S', 'L'];
+            let count = 0;
+            for (let char of word) {
+                if (common.includes(char)) count++;
+            }
+            return count;
+        }
+
+        // Verifica se si può posizionare una parola
+        function canPlaceWord(grid, word, row, col, direction) {
+            if (row < 0 || col < 0) return false;
+            
+            if (direction === 'across') {
+                if (col + word.length > gridSize) return false;
+                
+                if (col > 0 && grid[row][col - 1] !== null) return false;
+                if (col + word.length < gridSize && grid[row][col + word.length] !== null) return false;
+                
+                for (let i = 0; i < word.length; i++) {
+                    const currentCell = grid[row][col + i];
+                    if (currentCell !== null && currentCell !== word[i]) return false;
+                    
+                    if (currentCell !== word[i]) {
+                        if (row > 0 && grid[row - 1][col + i] !== null) return false;
+                        if (row < gridSize - 1 && grid[row + 1][col + i] !== null) return false;
+                    }
+                }
+            } else {
+                if (row + word.length > gridSize) return false;
+                
+                if (row > 0 && grid[row - 1][col] !== null) return false;
+                if (row + word.length < gridSize && grid[row + word.length][col] !== null) return false;
+                
+                for (let i = 0; i < word.length; i++) {
+                    const currentCell = grid[row + i][col];
+                    if (currentCell !== null && currentCell !== word[i]) return false;
+                    
+                    if (currentCell !== word[i]) {
+                        if (col > 0 && grid[row + i][col - 1] !== null) return false;
+                        if (col < gridSize - 1 && grid[row + i][col + 1] !== null) return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+
+        // Compatta griglia
+        function compactGrid(grid, placedWords) {
+            let minRow = grid.length, maxRow = 0, minCol = grid.length, maxCol = 0;
+            
+            for (let i = 0; i < grid.length; i++) {
+                for (let j = 0; j < grid[i].length; j++) {
+                    if (grid[i][j] !== null) {
+                        minRow = Math.min(minRow, i);
+                        maxRow = Math.max(maxRow, i);
+                        minCol = Math.min(minCol, j);
+                        maxCol = Math.max(maxCol, j);
+                    }
+                }
+            }
+            
+            const padding = 1;
+            minRow = Math.max(0, minRow - padding);
+            maxRow = Math.min(grid.length - 1, maxRow + padding);
+            minCol = Math.max(0, minCol - padding);
+            maxCol = Math.min(grid.length - 1, maxCol + padding);
+            
+            const compactedGrid = [];
+            for (let i = minRow; i <= maxRow; i++) {
+                const row = [];
+                for (let j = minCol; j <= maxCol; j++) {
+                    row.push(grid[i][j]);
+                }
+                compactedGrid.push(row);
+            }
+            
+            const updatedWords = placedWords.map(word => ({
+                ...word,
+                row: word.row - minRow,
+                col: word.col - minCol
+            }));
+            
+            return { grid: compactedGrid, words: updatedWords };
+        }
+
+        // Renderizza cruciverba
+        function renderCrossword() {
+            const container = document.getElementById('crosswordContainer');
+            
+            const placedCount = gridData.words.length;
+            const totalCount = words.length;
+            const percentage = Math.round((placedCount / totalCount) * 100);
+            
+            let html = '<div class="crossword-container">';
+            html += '<h2 class="crossword-title">Il Tuo Cruciverba</h2>';
+            
+            // Statistiche
+            html += `<div style="text-align: center; margin-bottom: 1.5rem; padding: 1rem; background: #e0f2fe; border-radius: 0.5rem;">`;
+            html += `<div style="font-size: 1.1rem; color: #0c4a6e; font-weight: 600;">`;
+            html += `Parole inserite: ${placedCount} su ${totalCount} (${percentage}%)`;
+            html += `</div>`;
+            if (placedCount < totalCount) {
+                html += `<div style="font-size: 0.9rem; color: #64748b; margin-top: 0.5rem;">`;
+                html += `${totalCount - placedCount} parole non sono state inserite per mancanza di incroci`;
+                html += `</div>`;
+            }
+            html += `</div>`;
+            
+            // Griglia
+            html += '<div class="grid-wrapper"><div class="crossword-grid">';
+            gridData.grid.forEach((row, i) => {
+                html += '<div class="grid-row">';
+                row.forEach((cell, j) => {
+                    const wordStart = gridData.words.find(w => w.row === i && w.col === j);
+                    const cellClass = cell === null ? 'black' : 'white';
+                    html += `<div class="grid-cell ${cellClass}">`;
+                    if (wordStart) {
+                        html += `<span class="cell-number">${wordStart.number}</span>`;
+                    }
+                    if (cell) {
+                        html += cell;
+                    }
+                    html += '</div>';
+                });
+                html += '</div>';
+            });
+            html += '</div></div>';
+
+            // Definizioni
+            html += '<div class="clues-container">';
+            
+            // Orizzontali
+            html += '<div class="clues-section"><h3>Orizzontali</h3>';
+            const acrossWords = gridData.words
+                .filter(w => w.direction === 'across')
+                .sort((a, b) => a.number - b.number);
+            acrossWords.forEach(word => {
+                html += `<div class="clue-item">
+                    <span class="clue-number">${word.number}.</span>
+                    <span class="clue-text">${word.clue}</span>
+                </div>`;
+            });
+            html += '</div>';
+            
+            // Verticali
+            html += '<div class="clues-section"><h3>Verticali</h3>';
+            const downWords = gridData.words
+                .filter(w => w.direction === 'down')
+                .sort((a, b) => a.number - b.number);
+            downWords.forEach(word => {
+                html += `<div class="clue-item">
+                    <span class="clue-number">${word.number}.</span>
+                    <span class="clue-text">${word.clue}</span>
+                </div>`;
+            });
+            html += '</div>';
+            
+            html += '</div></div>';
+            
+            container.innerHTML = html;
+            container.classList.remove('hidden');
+            
+            document.getElementById('printBtn').classList.remove('hidden');
+            document.getElementById('exportBtn').classList.remove('hidden');
+        }
+
+        // Esporta cruciverba
+        function exportCrossword() {
+            if (!gridData) return;
+            
+            let content = 'PAROLE INCROCIATE\n\n';
+            content += 'ORIZZONTALI:\n';
+            gridData.words
+                .filter(w => w.direction === 'across')
+                .sort((a, b) => a.number - b.number)
+                .forEach(w => {
+                    content += `${w.number}. ${w.clue}\n`;
+                });
+            
+            content += '\nVERTICALI:\n';
+            gridData.words
+                .filter(w => w.direction === 'down')
+                .sort((a, b) => a.number - b.number)
+                .forEach(w => {
+                    content += `${w.number}. ${w.clue}\n`;
+                });
+            
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cruciverba.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Inizializza al caricamento
+        init();
+    </script>
+</body>
+</html>

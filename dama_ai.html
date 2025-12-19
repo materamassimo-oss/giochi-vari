@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gioco della Dama con AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .game-setup {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .setup-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .setup-row label {
+            font-weight: bold;
+            color: #333;
+            min-width: 100px;
+        }
+
+        select {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:hover {
+            border-color: #667eea;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .turn-indicator {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .turn-indicator.thinking {
+            color: #667eea;
+        }
+
+        .score {
+            display: flex;
+            gap: 20px;
+            font-size: 1.1em;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0;
+            border: 4px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            aspect-ratio: 1;
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .board.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .cell.light {
+            background: #f0d9b5;
+        }
+
+        .cell.dark {
+            background: #b58863;
+        }
+
+        .cell.selected {
+            background: #7fa650 !important;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .cell.valid-move {
+            background: #baca44 !important;
+        }
+
+        .cell.valid-move::after {
+            content: '';
+            width: 30%;
+            height: 30%;
+            background: rgba(127, 166, 80, 0.6);
+            border-radius: 50%;
+        }
+
+        .cell.ai-move {
+            animation: aiMoveHighlight 1s ease;
+        }
+
+        @keyframes aiMoveHighlight {
+            0%, 100% { background: #b58863; }
+            50% { background: #f39c12; }
+        }
+
+        .piece {
+            width: 75%;
+            height: 75%;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.white {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #e0e0e0);
+            color: #333;
+            border: 3px solid #ccc;
+        }
+
+        .piece.black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+            color: #fff;
+            border: 3px solid #222;
+        }
+
+        .piece.king::before {
+            content: '♔';
+            font-size: 1.2em;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        button.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        button.primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        button.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            color: #666;
+            min-height: 25px;
+        }
+
+        .message.win {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .message.thinking {
+            color: #667eea;
+            font-style: italic;
+        }
+
+        .rules {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .rules h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .rules ul {
+            margin-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .difficulty-easy {
+            background: #28a745;
+            color: white;
+        }
+
+        .difficulty-medium {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .difficulty-hard {
+            background: #dc3545;
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .info-panel {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .piece {
+                font-size: 1.5em;
+            }
+
+            .setup-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 Dama con AI</h1>
+        
+        <div class="game-setup">
+            <div class="setup-row">
+                <label>Modalità:</label>
+                <select id="gameMode" onchange="game.changeGameMode()">
+                    <option value="ai">Gioca vs Computer</option>
+                    <option value="human">Due Giocatori</option>
+                </select>
+            </div>
+            <div class="setup-row" id="difficultyRow">
+                <label>Difficoltà:</label>
+                <select id="difficulty" onchange="game.changeDifficulty()">
+                    <option value="easy">Facile</option>
+                    <option value="medium" selected>Medio</option>
+                    <option value="hard">Difficile</option>
+                </select>
+            </div>
+            <div class="setup-row" id="colorRow">
+                <label>Il tuo colore:</label>
+                <select id="playerColor" onchange="game.changePlayerColor()">
+                    <option value="white" selected>Bianco</option>
+                    <option value="black">Nero</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="turn-indicator" id="turnIndicator">Turno: Bianchi</div>
+            <div class="score">
+                <div class="score-item">
+                    <span>⚪</span>
+                    <span id="whiteScore">12</span>
+                </div>
+                <div class="score-item">
+                    <span>⚫</span>
+                    <span id="blackScore">12</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="message" id="message"></div>
+
+        <div class="buttons">
+            <button class="primary" onclick="game.newGame()">Nuova Partita</button>
+            <button class="secondary" onclick="game.toggleRules()">Regole</button>
+        </div>
+
+        <div class="rules" id="rules" style="display: none;">
+            <h3>Regole della Dama Italiana</h3>
+            <ul>
+                <li>Le pedine si muovono in diagonale su caselle scure</li>
+                <li>Le pedine semplici si muovono solo in avanti</li>
+                <li>La cattura è obbligatoria quando possibile</li>
+                <li>Una pedina che raggiunge l'ultima riga diventa Dama (♔)</li>
+                <li>Le Dame possono muoversi avanti e indietro</li>
+                <li>Vince chi cattura tutte le pedine avversarie</li>
+            </ul>
+            <h3 style="margin-top: 15px;">AI - Livelli di Difficoltà</h3>
+            <ul>
+                <li><strong>Facile:</strong> L'AI pensa 2 mosse avanti</li>
+                <li><strong>Medio:</strong> L'AI pensa 4 mosse avanti</li>
+                <li><strong>Difficile:</strong> L'AI pensa 6 mosse avanti (più lenta)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class DamaGame {
+            constructor() {
+                this.board = [];
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.whiteCount = 12;
+                this.blackCount = 12;
+                this.mustCapture = false;
+                this.captureSequence = false;
+                
+                // AI settings
+                this.gameMode = 'ai'; // 'ai' or 'human'
+                this.difficulty = 'medium'; // 'easy', 'medium', 'hard'
+                this.playerColor = 'white';
+                this.aiColor = 'black';
+                this.isThinking = false;
+                
+                this.initBoard();
+                this.renderBoard();
+                this.updateUI();
+            }
+
+            initBoard() {
+                this.board = Array(8).fill(null).map(() => Array(8).fill(null));
+                
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if ((row + col) % 2 === 1) {
+                            this.board[row][col] = { color: 'black', king: false };
+                        }
+                    }
+                }
+
+                for (let row = 5; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        if ((row + col) % 2 === 1) {
+                            this.board[row][col] = { color: 'white', king: false };
+                        }
+                    }
+                }
+            }
+
+            renderBoard() {
+                const boardElement = document.getElementById('board');
+                boardElement.innerHTML = '';
+
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+
+                        if (this.board[row][col]) {
+                            const piece = document.createElement('div');
+                            piece.className = `piece ${this.board[row][col].color}`;
+                            if (this.board[row][col].king) {
+                                piece.classList.add('king');
+                            }
+                            cell.appendChild(piece);
+                        }
+
+                        cell.addEventListener('click', () => this.handleCellClick(row, col));
+                        boardElement.appendChild(cell);
+                    }
+                }
+
+                this.highlightValidMoves();
+            }
+
+            handleCellClick(row, col) {
+                if (this.isThinking) return;
+                
+                // In modalità AI, previeni il click se è il turno dell'AI
+                if (this.gameMode === 'ai' && this.currentPlayer === this.aiColor) {
+                    return;
+                }
+
+                const piece = this.board[row][col];
+
+                if (this.selectedPiece && this.isValidMove(row, col)) {
+                    this.movePiece(row, col);
+                    return;
+                }
+
+                if (this.selectedPiece && this.selectedPiece.row === row && this.selectedPiece.col === col) {
+                    this.selectedPiece = null;
+                    this.validMoves = [];
+                    this.renderBoard();
+                    return;
+                }
+
+                if (piece && piece.color === this.currentPlayer) {
+                    if (this.mustCapture) {
+                        const captures = this.getCaptures(row, col);
+                        if (captures.length === 0) {
+                            this.showMessage('Devi catturare con una pedina che può farlo!');
+                            return;
+                        }
+                    }
+
+                    this.selectedPiece = { row, col };
+                    this.validMoves = this.getValidMoves(row, col);
+                    this.renderBoard();
+                }
+            }
+
+            movePiece(toRow, toCol, isAiMove = false) {
+                const { row: fromRow, col: fromCol } = this.selectedPiece;
+                const piece = this.board[fromRow][fromCol];
+                
+                const isCapture = Math.abs(toRow - fromRow) === 2;
+                
+                if (isCapture) {
+                    const capturedRow = (fromRow + toRow) / 2;
+                    const capturedCol = (fromCol + toCol) / 2;
+                    const capturedPiece = this.board[capturedRow][capturedCol];
+                    
+                    this.board[capturedRow][capturedCol] = null;
+                    
+                    if (capturedPiece.color === 'white') {
+                        this.whiteCount--;
+                    } else {
+                        this.blackCount--;
+                    }
+                }
+
+                this.board[toRow][toCol] = piece;
+                this.board[fromRow][fromCol] = null;
+
+                if (!piece.king) {
+                    if (piece.color === 'white' && toRow === 0) {
+                        piece.king = true;
+                    } else if (piece.color === 'black' && toRow === 7) {
+                        piece.king = true;
+                    }
+                }
+
+                // Evidenzia la mossa dell'AI
+                if (isAiMove) {
+                    const cells = document.querySelectorAll('.cell');
+                    cells[toRow * 8 + toCol].classList.add('ai-move');
+                    setTimeout(() => {
+                        cells[toRow * 8 + toCol].classList.remove('ai-move');
+                    }, 1000);
+                }
+
+                if (isCapture) {
+                    this.selectedPiece = { row: toRow, col: toCol };
+                    const moreCaptures = this.getCaptures(toRow, toCol);
+                    
+                    if (moreCaptures.length > 0 && !isAiMove) {
+                        this.captureSequence = true;
+                        this.validMoves = moreCaptures;
+                        this.renderBoard();
+                        this.showMessage('Cattura ancora!');
+                        return;
+                    } else if (moreCaptures.length > 0 && isAiMove) {
+                        // L'AI continua a catturare
+                        return { continueCapture: true, position: { row: toRow, col: toCol } };
+                    }
+                }
+
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.captureSequence = false;
+                this.switchPlayer();
+                this.renderBoard();
+                this.updateUI();
+                
+                if (!this.checkGameOver()) {
+                    // Se è il turno dell'AI, falla giocare
+                    if (this.gameMode === 'ai' && this.currentPlayer === this.aiColor) {
+                        setTimeout(() => this.makeAIMove(), 500);
+                    }
+                }
+            }
+
+            // ========== AI LOGIC ==========
+
+            async makeAIMove() {
+                this.isThinking = true;
+                this.showMessage('🤖 L\'AI sta pensando...', false, 'thinking');
+                document.getElementById('board').classList.add('disabled');
+                document.getElementById('turnIndicator').classList.add('thinking');
+
+                // Simula un piccolo delay per rendere più realistico
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                const depth = this.getDifficultyDepth();
+                const bestMove = this.minimax(this.board, depth, -Infinity, Infinity, true, this.aiColor);
+
+                if (bestMove.move) {
+                    await this.executeAIMove(bestMove.move);
+                }
+
+                this.isThinking = false;
+                document.getElementById('board').classList.remove('disabled');
+                document.getElementById('turnIndicator').classList.remove('thinking');
+                this.showMessage('');
+            }
+
+            getDifficultyDepth() {
+                switch (this.difficulty) {
+                    case 'easy': return 2;
+                    case 'medium': return 4;
+                    case 'hard': return 6;
+                    default: return 4;
+                }
+            }
+
+            async executeAIMove(move) {
+                this.selectedPiece = { row: move.from.row, col: move.from.col };
+                
+                // Esegui tutte le catture consecutive
+                for (let i = 0; i < move.to.length; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                    const result = this.movePiece(move.to[i].row, move.to[i].col, true);
+                    
+                    if (i < move.to.length - 1) {
+                        // Continua con la prossima cattura
+                        this.selectedPiece = { row: move.to[i].row, col: move.to[i].col };
+                    }
+                }
+            }
+
+            minimax(board, depth, alpha, beta, maximizingPlayer, playerColor) {
+                if (depth === 0 || this.isTerminalNode(board)) {
+                    return { score: this.evaluateBoard(board, playerColor), move: null };
+                }
+
+                const allMoves = this.getAllPossibleMoves(board, maximizingPlayer ? playerColor : this.getOpponentColor(playerColor));
+
+                if (allMoves.length === 0) {
+                    return { score: maximizingPlayer ? -10000 : 10000, move: null };
+                }
+
+                if (maximizingPlayer) {
+                    let maxEval = -Infinity;
+                    let bestMove = null;
+
+                    for (const move of allMoves) {
+                        const newBoard = this.simulateMove(board, move);
+                        const evaluation = this.minimax(newBoard, depth - 1, alpha, beta, false, playerColor);
+
+                        if (evaluation.score > maxEval) {
+                            maxEval = evaluation.score;
+                            bestMove = move;
+                        }
+
+                        alpha = Math.max(alpha, evaluation.score);
+                        if (beta <= alpha) break;
+                    }
+
+                    return { score: maxEval, move: bestMove };
+                } else {
+                    let minEval = Infinity;
+                    let bestMove = null;
+
+                    for (const move of allMoves) {
+                        const newBoard = this.simulateMove(board, move);
+                        const evaluation = this.minimax(newBoard, depth - 1, alpha, beta, true, playerColor);
+
+                        if (evaluation.score < minEval) {
+                            minEval = evaluation.score;
+                            bestMove = move;
+                        }
+
+                        beta = Math.min(beta, evaluation.score);
+                        if (beta <= alpha) break;
+                    }
+
+                    return { score: minEval, move: bestMove };
+                }
+            }
+
+            evaluateBoard(board, playerColor) {
+                let score = 0;
+                const opponentColor = this.getOpponentColor(playerColor);
+
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = board[row][col];
+                        if (!piece) continue;
+
+                        let pieceValue = piece.king ? 5 : 3;
+                        
+                        // Bonus per posizione centrale
+                        const centerDistance = Math.abs(row - 3.5) + Math.abs(col - 3.5);
+                        const positionBonus = (7 - centerDistance) * 0.1;
+                        
+                        // Bonus per pedine avanzate
+                        const advancementBonus = piece.color === 'white' ? (7 - row) * 0.2 : row * 0.2;
+                        
+                        pieceValue += positionBonus + advancementBonus;
+
+                        if (piece.color === playerColor) {
+                            score += pieceValue;
+                        } else {
+                            score -= pieceValue;
+                        }
+                    }
+                }
+
+                // Bonus per mosse disponibili
+                const playerMoves = this.getAllPossibleMoves(board, playerColor).length;
+                const opponentMoves = this.getAllPossibleMoves(board, opponentColor).length;
+                score += (playerMoves - opponentMoves) * 0.3;
+
+                return score;
+            }
+
+            getAllPossibleMoves(board, playerColor) {
+                const moves = [];
+                const capturesExist = this.anyPiecesHaveCaptures(board, playerColor);
+
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = board[row][col];
+                        if (piece && piece.color === playerColor) {
+                            const pieceMoves = this.getPieceValidMoves(board, row, col, capturesExist);
+                            
+                            for (const moveSequence of pieceMoves) {
+                                moves.push({
+                                    from: { row, col },
+                                    to: moveSequence
+                                });
+                            }
+                        }
+                    }
+                }
+
+                return moves;
+            }
+
+            getPieceValidMoves(board, row, col, forceCaptureExists) {
+                const piece = board[row][col];
+                if (!piece) return [];
+
+                const captures = this.getPieceCaptures(board, row, col);
+                
+                if (forceCaptureExists && captures.length === 0) {
+                    return [];
+                }
+
+                if (captures.length > 0) {
+                    return captures;
+                }
+
+                // Movimenti normali
+                const moves = [];
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1]] : 
+                        [[1, -1], [1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const newRow = row + dRow;
+                    const newCol = col + dCol;
+
+                    if (this.isInBounds(newRow, newCol) && !board[newRow][newCol]) {
+                        moves.push([{ row: newRow, col: newCol }]);
+                    }
+                }
+
+                return moves;
+            }
+
+            getPieceCaptures(board, row, col, capturedPositions = []) {
+                const piece = board[row][col];
+                if (!piece) return [];
+
+                const captures = [];
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                        [[1, -1], [1, 1], [-1, -1], [-1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const jumpRow = row + dRow;
+                    const jumpCol = col + dCol;
+                    const landRow = row + dRow * 2;
+                    const landCol = col + dCol * 2;
+
+                    if (this.isInBounds(landRow, landCol)) {
+                        const jumpPiece = board[jumpRow][jumpCol];
+                        const landPiece = board[landRow][landCol];
+
+                        // Verifica che non abbiamo già catturato questa pedina
+                        const alreadyCaptured = capturedPositions.some(
+                            pos => pos.row === jumpRow && pos.col === jumpCol
+                        );
+
+                        if (jumpPiece && jumpPiece.color !== piece.color && !landPiece && !alreadyCaptured) {
+                            // Simula la cattura e cerca altre catture consecutive
+                            const newBoard = JSON.parse(JSON.stringify(board));
+                            newBoard[landRow][landCol] = newBoard[row][col];
+                            newBoard[row][col] = null;
+                            newBoard[jumpRow][jumpCol] = null;
+
+                            const newCapturedPositions = [...capturedPositions, { row: jumpRow, col: jumpCol }];
+                            const furtherCaptures = this.getPieceCaptures(newBoard, landRow, landCol, newCapturedPositions);
+
+                            if (furtherCaptures.length > 0) {
+                                // Concatena le catture consecutive
+                                for (const furtherCapture of furtherCaptures) {
+                                    captures.push([{ row: landRow, col: landCol }, ...furtherCapture]);
+                                }
+                            } else {
+                                captures.push([{ row: landRow, col: landCol }]);
+                            }
+                        }
+                    }
+                }
+
+                return captures;
+            }
+
+            anyPiecesHaveCaptures(board, playerColor) {
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = board[row][col];
+                        if (piece && piece.color === playerColor) {
+                            if (this.getPieceCaptures(board, row, col).length > 0) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            simulateMove(board, move) {
+                const newBoard = JSON.parse(JSON.stringify(board));
+                const piece = newBoard[move.from.row][move.from.col];
+                
+                let currentRow = move.from.row;
+                let currentCol = move.from.col;
+
+                for (const target of move.to) {
+                    // Se è una cattura
+                    if (Math.abs(target.row - currentRow) === 2) {
+                        const capturedRow = (currentRow + target.row) / 2;
+                        const capturedCol = (currentCol + target.col) / 2;
+                        newBoard[capturedRow][capturedCol] = null;
+                    }
+
+                    newBoard[target.row][target.col] = piece;
+                    newBoard[currentRow][currentCol] = null;
+
+                    // Promuovi a dama
+                    if (!piece.king) {
+                        if (piece.color === 'white' && target.row === 0) {
+                            piece.king = true;
+                        } else if (piece.color === 'black' && target.row === 7) {
+                            piece.king = true;
+                        }
+                    }
+
+                    currentRow = target.row;
+                    currentCol = target.col;
+                }
+
+                return newBoard;
+            }
+
+            isTerminalNode(board) {
+                let whiteCount = 0;
+                let blackCount = 0;
+
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = board[row][col];
+                        if (piece) {
+                            if (piece.color === 'white') whiteCount++;
+                            else blackCount++;
+                        }
+                    }
+                }
+
+                return whiteCount === 0 || blackCount === 0;
+            }
+
+            getOpponentColor(color) {
+                return color === 'white' ? 'black' : 'white';
+            }
+
+            // ========== END AI LOGIC ==========
+
+            getValidMoves(row, col) {
+                const piece = this.board[row][col];
+                if (!piece) return [];
+
+                if (this.mustCapture || this.captureSequence) {
+                    return this.getCaptures(row, col);
+                }
+
+                const moves = [];
+                const captures = this.getCaptures(row, col);
+
+                if (this.hasAnyCaptures()) {
+                    return captures;
+                }
+
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1]] : 
+                        [[1, -1], [1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const newRow = row + dRow;
+                    const newCol = col + dCol;
+
+                    if (this.isInBounds(newRow, newCol) && !this.board[newRow][newCol]) {
+                        moves.push({ row: newRow, col: newCol });
+                    }
+                }
+
+                return captures.length > 0 ? captures : moves;
+            }
+
+            getCaptures(row, col) {
+                const piece = this.board[row][col];
+                if (!piece) return [];
+
+                const captures = [];
+                const directions = piece.king ? 
+                    [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                    piece.color === 'white' ? 
+                        [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                        [[1, -1], [1, 1], [-1, -1], [-1, 1]];
+
+                for (const [dRow, dCol] of directions) {
+                    const jumpRow = row + dRow;
+                    const jumpCol = col + dCol;
+                    const landRow = row + dRow * 2;
+                    const landCol = col + dCol * 2;
+
+                    if (this.isInBounds(landRow, landCol)) {
+                        const jumpPiece = this.board[jumpRow][jumpCol];
+                        const landPiece = this.board[landRow][landCol];
+
+                        if (jumpPiece && jumpPiece.color !== piece.color && !landPiece) {
+                            captures.push({ row: landRow, col: landCol });
+                        }
+                    }
+                }
+
+                return captures;
+            }
+
+            hasAnyCaptures() {
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === this.currentPlayer) {
+                            if (this.getCaptures(row, col).length > 0) {
+                                this.mustCapture = true;
+                                return true;
+                            }
+                        }
+                    }
+                }
+                this.mustCapture = false;
+                return false;
+            }
+
+            isValidMove(row, col) {
+                return this.validMoves.some(move => move.row === row && move.col === col);
+            }
+
+            isInBounds(row, col) {
+                return row >= 0 && row < 8 && col >= 0 && col < 8;
+            }
+
+            highlightValidMoves() {
+                if (this.selectedPiece) {
+                    const cells = document.querySelectorAll('.cell');
+                    cells[this.selectedPiece.row * 8 + this.selectedPiece.col].classList.add('selected');
+
+                    this.validMoves.forEach(move => {
+                        cells[move.row * 8 + move.col].classList.add('valid-move');
+                    });
+                }
+            }
+
+            switchPlayer() {
+                this.currentPlayer = this.currentPlayer === 'white' ? 'black' : 'white';
+                this.hasAnyCaptures();
+            }
+
+            updateUI() {
+                const playerName = this.currentPlayer === 'white' ? 'Bianchi' : 'Neri';
+                let turnText = `Turno: ${playerName}`;
+                
+                if (this.gameMode === 'ai' && this.currentPlayer === this.aiColor) {
+                    turnText += ' (AI)';
+                }
+                
+                document.getElementById('turnIndicator').textContent = turnText;
+                document.getElementById('whiteScore').textContent = this.whiteCount;
+                document.getElementById('blackScore').textContent = this.blackCount;
+            }
+
+            checkGameOver() {
+                if (this.whiteCount === 0) {
+                    this.showMessage('I Neri hanno vinto! 🎉', true);
+                    return true;
+                }
+                if (this.blackCount === 0) {
+                    this.showMessage('I Bianchi hanno vinto! 🎉', true);
+                    return true;
+                }
+
+                let hasValidMoves = false;
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = this.board[row][col];
+                        if (piece && piece.color === this.currentPlayer) {
+                            if (this.getValidMoves(row, col).length > 0) {
+                                hasValidMoves = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (hasValidMoves) break;
+                }
+
+                if (!hasValidMoves) {
+                    const winner = this.currentPlayer === 'white' ? 'Neri' : 'Bianchi';
+                    this.showMessage(`I ${winner} hanno vinto! (nessuna mossa disponibile) 🎉`, true);
+                    return true;
+                }
+
+                return false;
+            }
+
+            showMessage(text, isWin = false, className = '') {
+                const messageElement = document.getElementById('message');
+                messageElement.textContent = text;
+                messageElement.className = 'message';
+                if (isWin) messageElement.classList.add('win');
+                if (className) messageElement.classList.add(className);
+                
+                if (!isWin && !className) {
+                    setTimeout(() => {
+                        messageElement.textContent = '';
+                    }, 3000);
+                }
+            }
+
+            newGame() {
+                this.currentPlayer = 'white';
+                this.selectedPiece = null;
+                this.validMoves = [];
+                this.whiteCount = 12;
+                this.blackCount = 12;
+                this.mustCapture = false;
+                this.captureSequence = false;
+                this.isThinking = false;
+                this.initBoard();
+                this.renderBoard();
+                this.updateUI();
+                this.showMessage('');
+                document.getElementById('board').classList.remove('disabled');
+                document.getElementById('turnIndicator').classList.remove('thinking');
+                
+                // Se il giocatore è nero e modalità AI, l'AI gioca per prima
+                if (this.gameMode === 'ai' && this.playerColor === 'black') {
+                    setTimeout(() => this.makeAIMove(), 500);
+                }
+            }
+
+            changeGameMode() {
+                this.gameMode = document.getElementById('gameMode').value;
+                const difficultyRow = document.getElementById('difficultyRow');
+                const colorRow = document.getElementById('colorRow');
+                
+                if (this.gameMode === 'ai') {
+                    difficultyRow.style.display = 'flex';
+                    colorRow.style.display = 'flex';
+                } else {
+                    difficultyRow.style.display = 'none';
+                    colorRow.style.display = 'none';
+                }
+                
+                this.newGame();
+            }
+
+            changeDifficulty() {
+                this.difficulty = document.getElementById('difficulty').value;
+            }
+
+            changePlayerColor() {
+                this.playerColor = document.getElementById('playerColor').value;
+                this.aiColor = this.playerColor === 'white' ? 'black' : 'white';
+                this.newGame();
+            }
+
+            toggleRules() {
+                const rules = document.getElementById('rules');
+                rules.style.display = rules.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        // Inizializza il gioco
+        const game = new DamaGame();
+    </script>
+</body>
+</html>

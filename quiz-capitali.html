@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Capitali del Mondo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .difficulty-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .difficulty-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .difficulty-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .question-container {
+            margin-bottom: 30px;
+        }
+
+        .question {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 25px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .answer-btn {
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s;
+            color: #333;
+        }
+
+        .answer-btn:hover {
+            border-color: #667eea;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .answer-btn.correct {
+            background: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+
+        .answer-btn.incorrect {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        .answer-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .next-btn {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .result-score {
+            font-size: 3em;
+            font-weight: bold;
+            color: #4caf50;
+            margin-bottom: 20px;
+        }
+
+        .result-message {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .continent-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #764ba2;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .answers {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            font-weight: 500;
+            min-height: 30px;
+        }
+
+        .feedback.correct {
+            color: #4caf50;
+        }
+
+        .feedback.incorrect {
+            color: #f44336;
+        }
+
+        .start-screen {
+            text-align: center;
+        }
+
+        .start-btn {
+            padding: 20px 50px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.5em;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: all 0.3s;
+        }
+
+        .start-btn:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+
+        .rules {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .rules h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .rules ul {
+            list-style-position: inside;
+            color: #666;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="startScreen" class="start-screen">
+            <h1>🌍 Quiz Capitali del Mondo</h1>
+            <p class="subtitle">Metti alla prova le tue conoscenze geografiche!</p>
+            
+            <div class="rules">
+                <h3>📋 Come si gioca:</h3>
+                <ul>
+                    <li>Scegli il livello di difficoltà</li>
+                    <li>Rispondi a 10 domande sulle capitali del mondo</li>
+                    <li>Ottieni punti per ogni risposta corretta</li>
+                    <li>Scopri il tuo punteggio finale e sfida te stesso!</li>
+                </ul>
+            </div>
+
+            <div class="difficulty-selector">
+                <button class="difficulty-btn active" data-difficulty="facile">🌱 Facile</button>
+                <button class="difficulty-btn" data-difficulty="medio">🌿 Medio</button>
+                <button class="difficulty-btn" data-difficulty="difficile">🌳 Difficile</button>
+            </div>
+
+            <button class="start-btn" onclick="startQuiz()">Inizia il Quiz</button>
+        </div>
+
+        <div id="quizScreen" style="display: none;">
+            <h1>🌍 Quiz Capitali</h1>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">Domanda</div>
+                    <div class="stat-value" id="questionNumber">1/10</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Punteggio</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Corrette</div>
+                    <div class="stat-value" id="correct">0</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="question-container">
+                <div class="continent-badge" id="continentBadge"></div>
+                <div class="question" id="question"></div>
+                <div class="answers" id="answers"></div>
+                <div class="feedback" id="feedback"></div>
+            </div>
+
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Prossima Domanda →</button>
+        </div>
+
+        <div id="resultScreen" class="result-container">
+            <div class="result-title">🎉 Quiz Completato!</div>
+            <div class="result-score" id="finalScore"></div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="restart-btn" onclick="restartQuiz()">Gioca Ancora</button>
+        </div>
+    </div>
+
+    <script>
+        const questionsDatabase = {
+            facile: [
+                { question: "Qual è la capitale dell'Italia?", answers: ["Roma", "Milano", "Napoli", "Firenze"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale della Francia?", answers: ["Parigi", "Marsiglia", "Lione", "Nizza"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale della Spagna?", answers: ["Barcellona", "Madrid", "Valencia", "Siviglia"], correct: 1, continent: "Europa" },
+                { question: "Qual è la capitale della Germania?", answers: ["Berlino", "Monaco", "Amburgo", "Francoforte"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale del Regno Unito?", answers: ["Manchester", "Liverpool", "Londra", "Birmingham"], correct: 2, continent: "Europa" },
+                { question: "Qual è la capitale degli Stati Uniti?", answers: ["New York", "Washington D.C.", "Los Angeles", "Chicago"], correct: 1, continent: "Nord America" },
+                { question: "Qual è la capitale del Giappone?", answers: ["Tokyo", "Osaka", "Kyoto", "Yokohama"], correct: 0, continent: "Asia" },
+                { question: "Qual è la capitale dell'Australia?", answers: ["Sydney", "Melbourne", "Canberra", "Brisbane"], correct: 2, continent: "Oceania" },
+                { question: "Qual è la capitale del Brasile?", answers: ["Rio de Janeiro", "San Paolo", "Brasilia", "Salvador"], correct: 2, continent: "Sud America" },
+                { question: "Qual è la capitale del Canada?", answers: ["Toronto", "Ottawa", "Vancouver", "Montreal"], correct: 1, continent: "Nord America" },
+                { question: "Qual è la capitale della Russia?", answers: ["San Pietroburgo", "Mosca", "Novosibirsk", "Kazan"], correct: 1, continent: "Europa" },
+                { question: "Qual è la capitale della Cina?", answers: ["Shanghai", "Pechino", "Hong Kong", "Guangzhou"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale dell'Egitto?", answers: ["Alessandria", "Il Cairo", "Luxor", "Giza"], correct: 1, continent: "Africa" },
+                { question: "Qual è la capitale dell'Argentina?", answers: ["Buenos Aires", "Cordoba", "Rosario", "Mendoza"], correct: 0, continent: "Sud America" },
+                { question: "Qual è la capitale della Grecia?", answers: ["Salonicco", "Atene", "Patrasso", "Creta"], correct: 1, continent: "Europa" }
+            ],
+            medio: [
+                { question: "Qual è la capitale della Norvegia?", answers: ["Oslo", "Bergen", "Trondheim", "Stavanger"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale della Svizzera?", answers: ["Zurigo", "Ginevra", "Berna", "Basilea"], correct: 2, continent: "Europa" },
+                { question: "Qual è la capitale del Perù?", answers: ["Cusco", "Arequipa", "Lima", "Trujillo"], correct: 2, continent: "Sud America" },
+                { question: "Qual è la capitale della Thailandia?", answers: ["Phuket", "Chiang Mai", "Bangkok", "Pattaya"], correct: 2, continent: "Asia" },
+                { question: "Qual è la capitale della Nuova Zelanda?", answers: ["Auckland", "Wellington", "Christchurch", "Queenstown"], correct: 1, continent: "Oceania" },
+                { question: "Qual è la capitale del Marocco?", answers: ["Casablanca", "Marrakech", "Rabat", "Fes"], correct: 2, continent: "Africa" },
+                { question: "Qual è la capitale dell'Irlanda?", answers: ["Cork", "Dublino", "Galway", "Limerick"], correct: 1, continent: "Europa" },
+                { question: "Qual è la capitale della Svezia?", answers: ["Göteborg", "Malmö", "Stoccolma", "Uppsala"], correct: 2, continent: "Europa" },
+                { question: "Qual è la capitale del Vietnam?", answers: ["Ho Chi Minh", "Hanoi", "Da Nang", "Hue"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale della Colombia?", answers: ["Medellin", "Cali", "Cartagena", "Bogotà"], correct: 3, continent: "Sud America" },
+                { question: "Qual è la capitale dell'Austria?", answers: ["Salisburgo", "Innsbruck", "Graz", "Vienna"], correct: 3, continent: "Europa" },
+                { question: "Qual è la capitale della Danimarca?", answers: ["Copenaghen", "Aarhus", "Odense", "Aalborg"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale del Cile?", answers: ["Valparaíso", "Santiago", "Concepción", "Viña del Mar"], correct: 1, continent: "Sud America" },
+                { question: "Qual è la capitale del Kenya?", answers: ["Mombasa", "Nairobi", "Kisumu", "Nakuru"], correct: 1, continent: "Africa" },
+                { question: "Qual è la capitale delle Filippine?", answers: ["Cebu", "Davao", "Manila", "Quezon City"], correct: 2, continent: "Asia" }
+            ],
+            difficile: [
+                { question: "Qual è la capitale del Kazakistan?", answers: ["Almaty", "Astana", "Shymkent", "Karaganda"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale della Lituania?", answers: ["Vilnius", "Kaunas", "Klaipeda", "Šiauliai"], correct: 0, continent: "Europa" },
+                { question: "Qual è la capitale del Myanmar?", answers: ["Yangon", "Mandalay", "Naypyidaw", "Bagan"], correct: 2, continent: "Asia" },
+                { question: "Qual è la capitale dello Sri Lanka?", answers: ["Colombo", "Sri Jayawardenepura Kotte", "Kandy", "Galle"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale del Bhutan?", answers: ["Paro", "Thimphu", "Punakha", "Phuentsholing"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale della Slovenia?", answers: ["Maribor", "Lubiana", "Celje", "Kranj"], correct: 1, continent: "Europa" },
+                { question: "Qual è la capitale del Benin?", answers: ["Cotonou", "Porto-Novo", "Abomey", "Parakou"], correct: 1, continent: "Africa" },
+                { question: "Qual è la capitale della Mongolia?", answers: ["Erdenet", "Darkhan", "Ulan Bator", "Choibalsan"], correct: 2, continent: "Asia" },
+                { question: "Qual è la capitale della Bielorussia?", answers: ["Gomel", "Minsk", "Vitebsk", "Mogilev"], correct: 1, continent: "Europa" },
+                { question: "Qual è la capitale del Suriname?", answers: ["Paramaribo", "Lelydorp", "Nieuw Nickerie", "Moengo"], correct: 0, continent: "Sud America" },
+                { question: "Qual è la capitale dell'Uzbekistan?", answers: ["Samarcanda", "Bukhara", "Tashkent", "Khiva"], correct: 2, continent: "Asia" },
+                { question: "Qual è la capitale del Turkmenistan?", answers: ["Ashgabat", "Türkmenabat", "Daşoguz", "Mary"], correct: 0, continent: "Asia" },
+                { question: "Qual è la capitale dell'Eritrea?", answers: ["Massawa", "Asmara", "Keren", "Assab"], correct: 1, continent: "Africa" },
+                { question: "Qual è la capitale del Tagikistan?", answers: ["Khujand", "Dushanbe", "Kulob", "Qurghonteppa"], correct: 1, continent: "Asia" },
+                { question: "Qual è la capitale della Macedonia del Nord?", answers: ["Bitola", "Skopje", "Ohrid", "Tetovo"], correct: 1, continent: "Europa" }
+            ]
+        };
+
+        let currentDifficulty = 'facile';
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let answered = false;
+
+        // Gestione selezione difficoltà
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentDifficulty = this.dataset.difficulty;
+            });
+        });
+
+        function startQuiz() {
+            // Seleziona 10 domande casuali dalla difficoltà scelta
+            const allQuestions = [...questionsDatabase[currentDifficulty]];
+            currentQuestions = [];
+            for (let i = 0; i < 10; i++) {
+                const randomIndex = Math.floor(Math.random() * allQuestions.length);
+                currentQuestions.push(allQuestions[randomIndex]);
+                allQuestions.splice(randomIndex, 1);
+            }
+
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswers = 0;
+            answered = false;
+
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('quizScreen').style.display = 'block';
+            document.getElementById('resultScreen').style.display = 'none';
+
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('feedback').className = 'feedback';
+
+            const question = currentQuestions[currentQuestionIndex];
+            
+            document.getElementById('questionNumber').textContent = `${currentQuestionIndex + 1}/10`;
+            document.getElementById('score').textContent = score;
+            document.getElementById('correct').textContent = correctAnswers;
+            document.getElementById('continentBadge').textContent = question.continent;
+            document.getElementById('question').textContent = question.question;
+
+            const progress = ((currentQuestionIndex) / 10) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            const answersContainer = document.getElementById('answers');
+            answersContainer.innerHTML = '';
+
+            question.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'answer-btn';
+                button.textContent = answer;
+                button.onclick = () => checkAnswer(index);
+                answersContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            if (answered) return;
+            answered = true;
+
+            const question = currentQuestions[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            buttons.forEach((btn, index) => {
+                btn.disabled = true;
+                if (index === question.correct) {
+                    btn.classList.add('correct');
+                }
+                if (index === selectedIndex && selectedIndex !== question.correct) {
+                    btn.classList.add('incorrect');
+                }
+            });
+
+            const feedback = document.getElementById('feedback');
+            if (selectedIndex === question.correct) {
+                score += 10;
+                correctAnswers++;
+                feedback.textContent = '✓ Corretto! Ben fatto!';
+                feedback.className = 'feedback correct';
+            } else {
+                feedback.textContent = `✗ Sbagliato! La risposta corretta era: ${question.answers[question.correct]}`;
+                feedback.className = 'feedback incorrect';
+            }
+
+            document.getElementById('score').textContent = score;
+            document.getElementById('correct').textContent = correctAnswers;
+            document.getElementById('nextBtn').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizScreen').style.display = 'none';
+            document.getElementById('resultScreen').style.display = 'block';
+
+            const percentage = (correctAnswers / 10) * 100;
+            document.getElementById('finalScore').textContent = `${correctAnswers}/10`;
+
+            let message = '';
+            if (percentage === 100) {
+                message = '🏆 Perfetto! Sei un vero esperto di geografia!';
+            } else if (percentage >= 80) {
+                message = '🌟 Eccellente! Conosci molto bene le capitali del mondo!';
+            } else if (percentage >= 60) {
+                message = '👍 Buon lavoro! Continua a studiare!';
+            } else if (percentage >= 40) {
+                message = '📚 Discreto, ma puoi fare di meglio!';
+            } else {
+                message = '💪 Non scoraggiarti! Riprova e migliorerai!';
+            }
+
+            document.getElementById('resultMessage').textContent = message;
+        }
+
+        function restartQuiz() {
+            document.getElementById('resultScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
